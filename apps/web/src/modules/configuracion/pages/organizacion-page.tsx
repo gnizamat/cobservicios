@@ -39,13 +39,13 @@ export function OrganizacionPage() {
     null
 
   return (
-    <AppShell>
+    <AppShell className={seccion === 'centros' ? 'max-w-none' : undefined}>
       <header className="mb-6 space-y-1">
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-foreground">
           Configuración de la JASS
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Nombre, logo y contacto de la junta, la sede en el mapa y los centros poblados.
+          Nombre, logo y contacto de la junta, la sede en el mapa y el polígono UTM de cada centro poblado.
         </p>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">

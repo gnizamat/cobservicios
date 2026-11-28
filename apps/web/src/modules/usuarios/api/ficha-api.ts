@@ -10,9 +10,14 @@ export interface FichaPredio {
   lote: string
   unidadCatastral: string
   estado: EstadoRegistro
+  sectorId: string | null
   sector: string
   calle: string
   tipo: string
+  latitud: number | null
+  longitud: number | null
+  coordEste: string
+  coordNorte: string
   medidores: FichaMedidor[]
 }
 
@@ -117,6 +122,12 @@ function asNumber(value: number | string | null | undefined) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
+function coordenada(value: number | string | null | undefined) {
+  if (value == null || value === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 function asText(value: string | null | undefined) {
   return value?.trim() ?? ''
 }
@@ -127,7 +138,7 @@ export async function getFichaUsuario(id: string): Promise<UsuarioFicha> {
   const { data: predioRows, error: prediosError } = await supabase
     .from('pad_predios')
     .select(
-      'id, nombre, numero, manzana, lote, unidad_catastral, estado, sector:cat_sectores(nombre), calle:cat_calles(nombre), tipo_predio:cat_tipos_predio(nombre)',
+      'id, nombre, numero, manzana, lote, unidad_catastral, estado, latitud, longitud, coord_este, coord_norte, sector_id, sector:cat_sectores(nombre), calle:cat_calles(nombre), tipo_predio:cat_tipos_predio(nombre)',
     )
     .eq('usuario_id', id)
     .order('nombre', { ascending: true })
@@ -246,9 +257,14 @@ export async function getFichaUsuario(id: string): Promise<UsuarioFicha> {
       lote: asText(predio.lote),
       unidadCatastral: asText(predio.unidad_catastral),
       estado: predio.estado,
+      sectorId: predio.sector_id,
       sector: relacionNombre(predio.sector as NombreRelacion),
       calle: relacionNombre(predio.calle as NombreRelacion),
       tipo: relacionNombre(predio.tipo_predio as NombreRelacion),
+      latitud: coordenada(predio.latitud),
+      longitud: coordenada(predio.longitud),
+      coordEste: asText(predio.coord_este),
+      coordNorte: asText(predio.coord_norte),
       medidores: medidoresPorPredio.get(predio.id) ?? [],
     })),
     deudas: (deudasRes.data ?? []).map((deuda) => ({

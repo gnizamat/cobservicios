@@ -6,7 +6,9 @@ import {
   saveUbicacion,
   uploadLogo,
 } from '@/modules/configuracion/api/organizacion-api'
+import { guardarPoligonoSector, listVerticesSectores } from '@/modules/configuracion/api/poligono-api'
 import { organizacionQueryKeys } from '@/modules/configuracion/api/query-keys'
+import type { VerticeUtm } from '@/modules/configuracion/lib/utm'
 
 export function useOrganizacion() {
   return useQuery({
@@ -37,6 +39,24 @@ export function useSaveUbicacion() {
 
 export function useUploadLogo() {
   return useOrganizacionMutation(uploadLogo)
+}
+
+export function useVerticesSectores() {
+  return useQuery({
+    queryKey: organizacionQueryKeys.poligonos,
+    queryFn: listVerticesSectores,
+  })
+}
+
+export function useGuardarPoligonoSector() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ sectorId, vertices }: { sectorId: string; vertices: VerticeUtm[] }) =>
+      guardarPoligonoSector(sectorId, vertices),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: organizacionQueryKeys.poligonos })
+    },
+  })
 }
 
 export function useRemoveLogo() {

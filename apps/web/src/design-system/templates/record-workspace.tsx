@@ -18,6 +18,8 @@ export interface RecordWorkspaceProps {
   formTitle: string
   formDescription: string
   form: ReactNode
+  /** Bloque a lo ancho, debajo de la lista y el formulario. */
+  below?: ReactNode
   /** Bloque debajo del panel lateral, en la misma columna. */
   afterForm?: ReactNode
   /** Sin el marco de la aplicación, para incrustar el catálogo en otra pantalla. */
@@ -40,6 +42,7 @@ export function RecordWorkspace({
   formTitle,
   formDescription,
   form,
+  below,
   afterForm,
   embedded = false,
   wide = false,
@@ -71,9 +74,11 @@ export function RecordWorkspace({
       <div
         className={
           wide
-            ? afterForm
-              ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,40rem)]'
-              : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'
+            ? below
+              ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(17rem,0.75fr)]'
+              : afterForm
+                ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,40rem)]'
+                : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'
             : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(17rem,0.75fr)]'
         }
       >
@@ -91,6 +96,7 @@ export function RecordWorkspace({
           {afterForm}
         </div>
       </div>
+      {below ? <div className="mt-4">{below}</div> : null}
     </div>
   )
 

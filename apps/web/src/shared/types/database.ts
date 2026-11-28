@@ -25,6 +25,8 @@ export type Database = {
           codigo: string
           nombre: string
           activo: boolean
+          zona_utm: number
+          hemisferio: string
           created_at: string
         }
         Insert: {
@@ -32,10 +34,60 @@ export type Database = {
           codigo: string
           nombre: string
           activo?: boolean
+          zona_utm?: number
+          hemisferio?: string
           created_at?: string
         }
         Update: Partial<Database['public']['Tables']['cat_sectores']['Insert']>
         Relationships: []
+      }
+      cat_sector_vertices: {
+        Row: {
+          sector_id: string
+          orden: number
+          este: number
+          norte: number
+        }
+        Insert: {
+          sector_id: string
+          orden: number
+          este: number
+          norte: number
+        }
+        Update: Partial<Database['public']['Tables']['cat_sector_vertices']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'cat_sector_vertices_sector_id_fkey'
+            columns: ['sector_id']
+            isOneToOne: false
+            referencedRelation: 'cat_sectores'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      cat_calle_vertices: {
+        Row: {
+          calle_id: string
+          orden: number
+          este: number
+          norte: number
+        }
+        Insert: {
+          calle_id: string
+          orden: number
+          este: number
+          norte: number
+        }
+        Update: Partial<Database['public']['Tables']['cat_calle_vertices']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'cat_calle_vertices_calle_id_fkey'
+            columns: ['calle_id']
+            isOneToOne: false
+            referencedRelation: 'cat_calles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       cat_calles: {
         Row: {
@@ -1557,6 +1609,28 @@ export type Database = {
       eliminar_credencial_ia: {
         Args: Record<string, never>
         Returns: Json
+      }
+      guardar_poligono_sector: {
+        Args: {
+          p_sector_id: string
+          p_vertices: Json
+        }
+        Returns: undefined
+      }
+      guardar_trazo_calle: {
+        Args: {
+          p_calle_id: string
+          p_vertices: Json
+        }
+        Returns: undefined
+      }
+      punto_en_poligono_utm: {
+        Args: {
+          p_este: number
+          p_norte: number
+          p_sector_id: string
+        }
+        Returns: boolean
       }
       buscar_predio_ids: {
         Args: {

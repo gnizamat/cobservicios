@@ -17,6 +17,7 @@ import { DataTable } from '@/design-system/organisms'
 import { AppShell } from '@/design-system/templates'
 import { useFichaUsuario } from '@/modules/usuarios/api'
 import type { UsuarioFicha } from '@/modules/usuarios/api/ficha-api'
+import { FichaPredioMapa } from '@/modules/usuarios/components/ficha-predio-mapa'
 import { FichaReporteDialog } from '@/modules/usuarios/components/ficha-reporte-dialog'
 import { buildReporteFicha, type SeccionReporte } from '@/modules/usuarios/lib/ficha-reporte'
 import {
@@ -201,6 +202,7 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
 function SeccionFicha({ ficha }: { ficha: UsuarioFicha }) {
   const usuario = ficha.usuario
   return (
+    <div className="space-y-4">
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-4">
         <Bloque titulo="Datos personales">
@@ -223,6 +225,10 @@ function SeccionFicha({ ficha }: { ficha: UsuarioFicha }) {
         </Bloque>
       </div>
       <PrediosResumen ficha={ficha} />
+    </div>
+      {ficha.predios.length > 0 ? (
+        <FichaPredioMapa predios={ficha.predios} usuarioId={ficha.usuario.id} />
+      ) : null}
     </div>
   )
 }
@@ -248,6 +254,11 @@ function PrediosResumen({ ficha }: { ficha: UsuarioFicha }) {
                 >
                   <p className="truncate text-sm font-medium text-foreground">{predio.nombre}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{ubicacionPredio(predio) || '—'}</p>
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    {predio.coordEste && predio.coordNorte
+                      ? `UTM 17S · E ${predio.coordEste} · N ${predio.coordNorte}`
+                      : 'Sin ubicación en el mapa'}
+                  </p>
                   {medidor ? (
                     <p className="mt-1 text-xs text-muted-foreground">Medidor {medidor}</p>
                   ) : null}

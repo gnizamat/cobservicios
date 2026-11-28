@@ -5,11 +5,13 @@ import { MapPin, Search } from 'lucide-react'
 import { Icon, Input, Select } from '@/design-system/atoms'
 import { AppShell } from '@/design-system/templates'
 import { useSectores } from '@/modules/catalogo'
-import { usePrediosMapa, useUbicarPredio, type PredioMapa } from '@/modules/predios/api/mapa-api'
+import { useCompletarCentroides, usePrediosMapa, useUbicarPredio, type PredioMapa } from '@/modules/predios/api/mapa-api'
 import { useOrganizacion } from '@/modules/configuracion/api'
+import { ETIQUETA_ZONA_UTM, latLngToUtm } from '@/modules/configuracion/lib/utm'
 import { cn } from '@/shared/lib/utils'
 
 const SEDE = { lat: -5.1947, lng: -80.6165 }
+const SIN_PREDIOS: PredioMapa[] = []
 const IMAGEN =
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
@@ -33,6 +35,15 @@ function colorCalle(nombre: string) {
   return `hsl(${hash % 360} 62% 42%)`
 }
 
+function centroideDe(predio: PredioMapa) {
+  if (predio.latitud == null || predio.longitud == null) return null
+  if (predio.coordEste && predio.coordNorte) {
+    return { este: predio.coordEste, norte: predio.coordNorte }
+  }
+  const utm = latLngToUtm(predio.latitud, predio.longitud)
+  return { este: utm.este.toFixed(3), norte: utm.norte.toFixed(3) }
+}
+
 function escapeHtml(valor: string) {
   return valor.replace(/[&<>"']/g, (char) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
@@ -44,13 +55,15 @@ export function MapaPrediosPage() {
   const sectores = useSectores()
   const predios = usePrediosMapa()
   const ubicar = useUbicarPredio()
+  const completar = useCompletarCentroides()
+  const centroidesPedidos = useRef(false)
   const [sectorId, setSectorId] = useState('all')
   const [calleId, setCalleId] = useState('all')
   const [busqueda, setBusqueda] = useState('')
   const [elegidoId, setElegidoId] = useState<string | null>(null)
   const [modoUbicar, setModoUbicar] = useState(false)
 
-  const filas = predios.data ?? []
+  const filas = predios.data ?? SIN_PREDIOS
   const visibles = useMemo(() => {
     const texto = normalizar(busqueda)
     return filas.filter((predio) => {
@@ -88,6 +101,26 @@ export function MapaPrediosPage() {
     () => visibles.filter((predio) => predio.latitud != null && predio.longitud != null),
     [visibles],
   )
+  const sinCentroide = useMemo(
+    () =>
+      filas.filter(
+        (predio): predio is PredioMapa & { latitud: number; longitud: number } =>
+          predio.latitud != null && predio.longitud != null && predio.coordEste === '',
+      ),
+    [filas],
+  )
+
+  useEffect(() => {
+    if (centroidesPedidos.current || sinCentroide.length === 0) return
+    centroidesPedidos.current = true
+    completar.mutate(
+      sinCentroide.map((predio) => ({
+        id: predio.id,
+        latitud: predio.latitud,
+        longitud: predio.longitud,
+      })),
+    )
+  }, [completar, sinCentroide])
   const elegido = visibles.find((predio) => predio.id === elegidoId) ?? null
   const centro = {
     lat: organizacion.data?.latitud ?? SEDE.lat,
@@ -195,6 +228,7 @@ export function MapaPrediosPage() {
                   {lista.map((predio) => {
                     const activo = predio.id === elegidoId
                     const ubicado = predio.latitud != null && predio.longitud != null
+                    const centroide = centroideDe(predio)
                     return (
                       <li key={predio.id}>
                         <button
@@ -217,7 +251,9 @@ export function MapaPrediosPage() {
                             <span className="block truncate font-medium">{etiquetaPredio(predio)}</span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {predio.usuario}
-                              {ubicado ? '' : ' · Sin punto'}
+                              {ubicado && centroide
+                                ? ` · E ${centroide.este} · N ${centroide.norte}`
+                                : ' · Sin punto'}
                             </span>
                           </span>
                         </button>
@@ -233,14 +269,20 @@ export function MapaPrediosPage() {
         <div className="flex min-h-[28rem] min-w-0 flex-col gap-2 lg:min-h-0">
           {modoUbicar && elegido ? (
             <p className="rounded-lg border border-border bg-secondary/50 px-3 py-2 text-sm text-foreground">
-              Hacé clic en el mapa para ubicar <span className="font-medium">{etiquetaPredio(elegido)}</span>{' '}
-              sobre {elegido.calle}.
+              Hacé clic en el mapa para guardar el centroide de{' '}
+              <span className="font-medium">{etiquetaPredio(elegido)}</span> en UTM zona {ETIQUETA_ZONA_UTM}.
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Elegí un predio sin punto y hacé clic en el mapa para dejarlo en su calle.
+              Elegí un predio sin punto y hacé clic en el mapa para guardar su centroide en UTM zona{' '}
+              {ETIQUETA_ZONA_UTM}.
             </p>
           )}
+          {ubicar.isError ? (
+            <p role="alert" className="text-sm text-destructive">
+              No se pudo guardar el centroide.
+            </p>
+          ) : null}
           <MapaVista
             centro={centro}
             puntos={ubicados}
@@ -327,8 +369,9 @@ function MapaVista({
         fillColor: colorCalle(predio.calle),
         fillOpacity: 0.95,
       })
+      const centroide = centroideDe(predio)
       marker.bindPopup(
-        `<strong>${escapeHtml(etiquetaPredio(predio))}</strong><br>${escapeHtml(predio.calle)}<br>${escapeHtml(predio.usuario)}`,
+        `<strong>${escapeHtml(etiquetaPredio(predio))}</strong><br>${escapeHtml(predio.calle)}<br>${escapeHtml(predio.usuario)}${centroide ? `<br>UTM ${ETIQUETA_ZONA_UTM}: E ${escapeHtml(centroide.este)} · N ${escapeHtml(centroide.norte)}` : ''}`,
       )
       marker.on('click', (event) => {
         L.DomEvent.stopPropagation(event.originalEvent)
@@ -348,11 +391,12 @@ function MapaVista({
 
   return (
     <div
-      ref={host}
       className={cn(
         'min-h-0 flex-1 overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_img]:max-w-none',
         ubicar && 'cursor-crosshair',
       )}
-    />
+    >
+      <div ref={host} className="h-full w-full" />
+    </div>
   )
 }

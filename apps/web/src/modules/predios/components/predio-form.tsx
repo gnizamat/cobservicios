@@ -230,14 +230,14 @@ export function PredioForm({
           <Input id="titulo" {...form.register('titulo')} />
         </FormField>
         <FormField
-          label="Coord. Este"
+          label="Este UTM 17S"
           htmlFor="coord_este"
           error={form.formState.errors.coord_este?.message}
         >
           <Input id="coord_este" {...form.register('coord_este')} />
         </FormField>
         <FormField
-          label="Coord. Norte"
+          label="Norte UTM 17S"
           htmlFor="coord_norte"
           error={form.formState.errors.coord_norte?.message}
         >

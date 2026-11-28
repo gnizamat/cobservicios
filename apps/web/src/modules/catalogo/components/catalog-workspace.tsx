@@ -15,6 +15,8 @@ export interface CatalogWorkspaceProps {
   formTitle: string
   formDescription: string
   form: ReactNode
+  below?: ReactNode
+  wide?: boolean
   embedded?: boolean
 }
 

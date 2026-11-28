@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { latLngToUtm } from '@/modules/configuracion/lib/utm'
+import { prediosQueryKeys } from '@/modules/predios/api/query-keys'
 import { supabase } from '@/shared/lib/supabase'
 
 export interface PredioMapa {
@@ -9,12 +11,18 @@ export interface PredioMapa {
   lote: string
   latitud: number | null
   longitud: number | null
+  coordEste: string
+  coordNorte: string
   sectorId: string | null
   sector: string
   calleId: string | null
   calle: string
   usuario: string
   documento: string
+}
+
+function textoUtm(valor: number) {
+  return valor.toFixed(3)
 }
 
 interface Relacion {
@@ -43,7 +51,7 @@ export async function listPrediosMapa(): Promise<PredioMapa[]> {
   const { data, error } = await supabase
     .from('pad_predios')
     .select(
-      'id, nombre, numero, manzana, lote, latitud, longitud, sector_id, calle_id, sector:cat_sectores(id, nombre), calle:cat_calles(id, nombre), usuario:pad_usuarios(nombres, apellido_paterno, apellido_materno, dni)',
+      'id, nombre, numero, manzana, lote, latitud, longitud, coord_este, coord_norte, sector_id, calle_id, sector:cat_sectores(id, nombre), calle:cat_calles(id, nombre), usuario:pad_usuarios(nombres, apellido_paterno, apellido_materno, dni)',
     )
     .eq('estado', 'activo')
     .order('nombre', { ascending: true })
@@ -62,6 +70,8 @@ export async function listPrediosMapa(): Promise<PredioMapa[]> {
       lote: row.lote,
       latitud: row.latitud,
       longitud: row.longitud,
+      coordEste: row.coord_este?.trim() ?? '',
+      coordNorte: row.coord_norte?.trim() ?? '',
       sectorId: row.sector_id,
       sector: sector?.nombre?.trim() || 'Sin centro poblado',
       calleId: row.calle_id,
@@ -79,18 +89,48 @@ export function usePrediosMapa() {
   })
 }
 
+function centroideUtm(latitud: number, longitud: number) {
+  const utm = latLngToUtm(latitud, longitud)
+  return { coord_este: textoUtm(utm.este), coord_norte: textoUtm(utm.norte) }
+}
+
 export function useUbicarPredio() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (input: { id: string; latitud: number; longitud: number }) => {
       const { error } = await supabase
         .from('pad_predios')
-        .update({ latitud: input.latitud, longitud: input.longitud })
+        .update({
+          latitud: input.latitud,
+          longitud: input.longitud,
+          ...centroideUtm(input.latitud, input.longitud),
+        })
         .eq('id', input.id)
       if (error) throw error
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['predios', 'mapa'] })
+      void client.invalidateQueries({ queryKey: prediosQueryKeys.all })
+    },
+  })
+}
+
+export function useCompletarCentroides() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (pendientes: { id: string; latitud: number; longitud: number }[]) => {
+      await Promise.all(
+        pendientes.map(async (predio) => {
+          const { error } = await supabase
+            .from('pad_predios')
+            .update(centroideUtm(predio.latitud, predio.longitud))
+            .eq('id', predio.id)
+            .eq('coord_este', '')
+          if (error) throw error
+        }),
+      )
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: prediosQueryKeys.all })
     },
   })
 }
