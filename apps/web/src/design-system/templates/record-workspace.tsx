@@ -18,6 +18,8 @@ export interface RecordWorkspaceProps {
   formTitle: string
   formDescription: string
   form: ReactNode
+  /** Bloque debajo del panel lateral, en la misma columna. */
+  afterForm?: ReactNode
   /** Sin el marco de la aplicación, para incrustar el catálogo en otra pantalla. */
   embedded?: boolean
   /** La lista usa el ancho de la ventana y el panel lateral queda acotado. */
@@ -38,6 +40,7 @@ export function RecordWorkspace({
   formTitle,
   formDescription,
   form,
+  afterForm,
   embedded = false,
   wide = false,
 }: RecordWorkspaceProps) {
@@ -68,20 +71,25 @@ export function RecordWorkspace({
       <div
         className={
           wide
-            ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'
+            ? afterForm
+              ? 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,40rem)]'
+              : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]'
             : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(17rem,0.75fr)]'
         }
       >
         <div className="order-2 min-w-0 lg:order-1">{list}</div>
-        <section className="order-1 min-w-0 lg:sticky lg:top-0 lg:order-2">
-          <div className="mb-2 space-y-0.5">
-            <h3 className="font-[family-name:var(--font-display)] text-base font-semibold text-foreground">
-              {formTitle}
-            </h3>
-            <p className="text-sm text-muted-foreground">{formDescription}</p>
-          </div>
-          {form}
-        </section>
+        <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-2">
+          <section className={afterForm ? 'min-w-0' : 'min-w-0 lg:sticky lg:top-0'}>
+            <div className="mb-2 space-y-0.5">
+              <h3 className="font-[family-name:var(--font-display)] text-base font-semibold text-foreground">
+                {formTitle}
+              </h3>
+              <p className="text-sm text-muted-foreground">{formDescription}</p>
+            </div>
+            {form}
+          </section>
+          {afterForm}
+        </div>
       </div>
     </div>
   )

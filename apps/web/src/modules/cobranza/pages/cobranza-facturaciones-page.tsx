@@ -166,7 +166,6 @@ export function CobranzaFacturacionesPage() {
             <DataTable
               columns={[
                 { key: 'usuario', header: 'Usuario', className: 'whitespace-nowrap px-1.5' },
-                { key: 'documento', header: 'Documento', className: 'whitespace-nowrap px-1.5' },
                 { key: 'predio', header: 'Predio', className: 'whitespace-nowrap px-1.5' },
                 { key: 'sector', header: 'Centro poblado', className: 'whitespace-nowrap px-1.5' },
                 { key: 'calle', header: 'Calle', className: 'whitespace-nowrap px-1.5' },
@@ -201,8 +200,16 @@ export function CobranzaFacturacionesPage() {
 }
 
 function renderPredio(row: PredioCobranza, key: string) {
-  if (key === 'usuario') return <span className="font-medium">{row.usuario || '—'}</span>
-  if (key === 'documento') return row.documento || '—'
+  if (key === 'usuario') {
+    return (
+      <div>
+        <p className="font-medium uppercase">{row.usuario || '—'}</p>
+        {row.documento ? (
+          <p className="text-[11px] font-normal normal-case text-muted-foreground">{row.documento}</p>
+        ) : null}
+      </div>
+    )
+  }
   if (key === 'predio') return predioLabel(row.predio, row.numero)
   if (key === 'sector') return row.sector || '—'
   if (key === 'calle') return row.calle || '—'

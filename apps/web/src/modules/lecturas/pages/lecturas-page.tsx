@@ -30,13 +30,13 @@ import type { LecturaPayload, MedidorPayload } from '@/modules/lecturas/schemas'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 
 const lecturaColumns = [
-  { key: 'servicio', header: 'Servicio' },
-  { key: 'periodo', header: 'Periodo' },
-  { key: 'lectura', header: 'Lectura m³', className: 'text-right' },
-  { key: 'volumen', header: 'Volumen m³', className: 'text-right' },
-  { key: 'tarifa', header: 'Tarifa m³', className: 'text-right' },
-  { key: 'monto', header: 'A pagar', className: 'text-right' },
-  { key: 'editar', header: '', className: 'w-40 text-right' },
+  { key: 'servicio', header: 'Servicio', className: 'w-[18%] whitespace-nowrap' },
+  { key: 'periodo', header: 'Periodo', className: 'w-[12%] whitespace-nowrap' },
+  { key: 'lectura', header: 'Lectura m³', className: 'w-[12%] whitespace-nowrap text-right' },
+  { key: 'volumen', header: 'Volumen m³', className: 'w-[12%] whitespace-nowrap text-right' },
+  { key: 'tarifa', header: 'Tarifa m³', className: 'w-[20%] whitespace-nowrap text-right' },
+  { key: 'monto', header: 'A pagar', className: 'w-[12%] whitespace-nowrap text-right' },
+  { key: 'editar', header: '', className: 'w-[14%] whitespace-nowrap text-right' },
 ]
 
 export function LecturasPage() {
@@ -151,77 +151,77 @@ export function LecturasPage() {
       }
       list={
         <div className="space-y-4">
-          <div>
-            <PredioUsuarioTable
-              loading={catalogo.query.isLoading}
-              error={catalogo.query.isError ? (catalogo.query.error as Error).message : null}
-              rows={catalogo.rows}
-              selectedId={selectedPredio?.id}
-              onSelect={(id) => {
-                setSavedLabel(null)
-                setRemovedLabel(null)
-                setLecturaId(null)
-                setLecturaNueva(false)
-                setPanel('lectura')
-                catalogo.select(id)
-              }}
-              onRegisterMeter={(id) => {
-                setSavedLabel(null)
-                setLecturaId(null)
-                setLecturaNueva(false)
-                setPanel('medidor')
-                catalogo.select(id)
-              }}
-            />
-            <PaginationBar
-              page={catalogo.page}
-              pageSize={catalogo.pageSize}
-              total={catalogo.total}
-              onPageChange={catalogo.setPage}
-              onPageSizeChange={catalogo.changePageSize}
-            />
-          </div>
-          {selectedPredio ? (
-            <section className="space-y-2">
-              <h3 className="text-sm font-medium text-foreground">Lecturas de {titular}</h3>
-              {removedLabel ? (
-                <p className="text-sm text-foreground" role="status">
-                  Se eliminó la lectura de {removedLabel}.
-                </p>
-              ) : null}
-              <LecturasDelPredio
-                loading={query.isLoading}
-                error={
-                  remove.isError
-                    ? (remove.error as Error).message
-                    : query.isError
-                      ? (query.error as Error).message
-                      : null
-                }
-                records={lecturasPredio}
-                valoresM3={valoresM3.data ?? []}
-                selectedId={lectura?.id}
-                deletingId={remove.isPending ? remove.variables : undefined}
+            <div>
+              <PredioUsuarioTable
+                loading={catalogo.query.isLoading}
+                error={catalogo.query.isError ? (catalogo.query.error as Error).message : null}
+                rows={catalogo.rows}
+                selectedId={selectedPredio?.id}
                 onSelect={(id) => {
                   setSavedLabel(null)
+                  setRemovedLabel(null)
+                  setLecturaId(null)
                   setLecturaNueva(false)
                   setPanel('lectura')
-                  setLecturaId(id)
+                  catalogo.select(id)
                 }}
-                onDelete={(row) => {
-                  const periodo = periodoLabel(row.anio, row.mes)
-                  if (!window.confirm(`¿Eliminar la lectura de ${periodo}?`)) return
+                onRegisterMeter={(id) => {
                   setSavedLabel(null)
-                  remove.mutate(row.id, {
-                    onSuccess: () => {
-                      if (lecturaId === row.id) setLecturaId(null)
-                      setRemovedLabel(periodo)
-                    },
-                  })
+                  setLecturaId(null)
+                  setLecturaNueva(false)
+                  setPanel('medidor')
+                  catalogo.select(id)
                 }}
               />
-            </section>
-          ) : null}
+              <PaginationBar
+                page={catalogo.page}
+                pageSize={catalogo.pageSize}
+                total={catalogo.total}
+                onPageChange={catalogo.setPage}
+                onPageSizeChange={catalogo.changePageSize}
+              />
+            </div>
+            {selectedPredio ? (
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium text-foreground">Lecturas de {titular}</h3>
+                {removedLabel ? (
+                  <p className="text-sm text-foreground" role="status">
+                    Se eliminó la lectura de {removedLabel}.
+                  </p>
+                ) : null}
+                <LecturasDelPredio
+                  loading={query.isLoading}
+                  error={
+                    remove.isError
+                      ? (remove.error as Error).message
+                      : query.isError
+                        ? (query.error as Error).message
+                        : null
+                  }
+                  records={lecturasPredio}
+                  valoresM3={valoresM3.data ?? []}
+                  selectedId={lectura?.id}
+                  deletingId={remove.isPending ? remove.variables : undefined}
+                  onSelect={(id) => {
+                    setSavedLabel(null)
+                    setLecturaNueva(false)
+                    setPanel('lectura')
+                    setLecturaId(id)
+                  }}
+                  onDelete={(row) => {
+                    const periodo = periodoLabel(row.anio, row.mes)
+                    if (!window.confirm(`¿Eliminar la lectura de ${periodo}?`)) return
+                    setSavedLabel(null)
+                    remove.mutate(row.id, {
+                      onSuccess: () => {
+                        if (lecturaId === row.id) setLecturaId(null)
+                        setRemovedLabel(periodo)
+                      },
+                    })
+                  }}
+                />
+              </section>
+            ) : null}
         </div>
       }
       form={
@@ -466,6 +466,7 @@ function LecturasDelPredio({
   }
   return (
     <DataTable
+      layout="fixed"
       columns={lecturaColumns}
       rows={records}
       rowKey={(row) => row.id}

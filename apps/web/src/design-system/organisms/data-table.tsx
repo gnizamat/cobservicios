@@ -54,11 +54,10 @@ export function DataTable<T>({
         className,
       )}
     >
-      <div className="overflow-x-auto">
+      <div className={layout === 'fixed' ? 'overflow-x-hidden' : 'overflow-x-auto'}>
         <table
           className={cn(
-            'min-w-full',
-            layout === 'fixed' && 'table-fixed',
+            layout === 'fixed' ? 'w-full table-fixed' : 'min-w-full',
             density === 'compact' ? 'text-[13px]' : 'text-sm',
           )}
         >
@@ -67,7 +66,7 @@ export function DataTable<T>({
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={cn(headPad, 'font-semibold', column.className)}
+                  className={cn(headPad, 'font-semibold', layout === 'fixed' && 'overflow-hidden', column.className)}
                 >
                   {column.header}
                 </th>
@@ -100,7 +99,10 @@ export function DataTable<T>({
                 )}
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={cn(cellPad, 'align-middle', column.className)}>
+                  <td
+                    key={column.key}
+                    className={cn(cellPad, 'align-middle', layout === 'fixed' && 'overflow-hidden', column.className)}
+                  >
                     {renderCell(row, column.key)}
                   </td>
                 ))}

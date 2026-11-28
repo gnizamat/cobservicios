@@ -4,11 +4,11 @@ import type { PredioOption } from '@/modules/lecturas/api'
 import { predioLabel, titularLabel } from '@/modules/lecturas/labels'
 
 const columns = [
-  { key: 'usuario', header: 'Usuario', className: 'whitespace-nowrap' },
-  { key: 'dni', header: 'DNI', className: 'w-28 whitespace-nowrap' },
-  { key: 'predio', header: 'Predio', className: 'whitespace-nowrap' },
-  { key: 'medidor', header: 'Medidor', className: 'w-28 whitespace-nowrap' },
-  { key: 'registrar', header: '', className: 'w-36 text-right' },
+  { key: 'usuario', header: 'Usuario', className: 'w-[30%] whitespace-nowrap' },
+  { key: 'dni', header: 'DNI', className: 'w-[12%] whitespace-nowrap' },
+  { key: 'predio', header: 'Predio', className: 'w-[28%] whitespace-nowrap' },
+  { key: 'medidor', header: 'Medidor', className: 'w-[14%] whitespace-nowrap' },
+  { key: 'registrar', header: '', className: 'w-[16%] whitespace-nowrap text-right' },
 ]
 
 export function PredioUsuarioTable({
@@ -37,6 +37,7 @@ export function PredioUsuarioTable({
   const visibleColumns = onRegisterMeter ? columns : columns.filter((column) => column.key !== 'registrar')
   return (
     <DataTable
+      layout="fixed"
       columns={visibleColumns}
       rows={rows}
       rowKey={(row) => row.id}

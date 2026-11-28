@@ -15,6 +15,7 @@ export interface HidroWorkspaceProps {
   formTitle: string
   formDescription: string
   form: ReactNode
+  afterForm?: ReactNode
 }
 
 export function HidroWorkspace(props: HidroWorkspaceProps) {
