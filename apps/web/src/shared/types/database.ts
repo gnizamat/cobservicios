@@ -1206,6 +1206,7 @@ export type Database = {
           calle_color: string
           calle_grosor: number
           centroide_simbolo: string
+          centroide_color: string
           created_at: string
           updated_at: string
         }
@@ -1214,6 +1215,7 @@ export type Database = {
           calle_color?: string
           calle_grosor?: number
           centroide_simbolo?: string
+          centroide_color?: string
           created_at?: string
           updated_at?: string
         }

@@ -1,2 +1,3 @@
 ﻿/** Public API for the reportes module. Import from '@/modules/reportes' only. */
-export {}
+export { CobranzasReportePage } from './pages/cobranzas-reporte-page'
+export { DeudasReportePage } from './pages/deudas-reporte-page'

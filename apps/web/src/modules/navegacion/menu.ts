@@ -260,7 +260,8 @@ export const mainNav: NavSection[] = [
         label: 'Deudas',
         path: '/reportes/deudas',
         legacyId: 59,
-        status: 'soon',
+        status: 'ready',
+        description: 'Detalle, resúmenes y usuarios morosos por meses de deuda, con Excel y PDF',
       },
       {
         id: 'rpt-facturaciones',
@@ -274,7 +275,8 @@ export const mainNav: NavSection[] = [
         label: 'Cobranzas',
         path: '/reportes/cobranzas',
         legacyId: 76,
-        status: 'soon',
+        status: 'ready',
+        description: 'Detalle y resumen por centro poblado, caja y fechas, con Excel y PDF',
       },
       {
         id: 'rpt-lecturas',

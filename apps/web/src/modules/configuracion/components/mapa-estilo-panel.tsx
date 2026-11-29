@@ -61,17 +61,19 @@ function MapaEstiloForm({
       calleColor: estilo.calleColor,
       calleGrosor: estilo.calleGrosor,
       centroideSimbolo: estilo.centroideSimbolo,
+      centroideColor: estilo.centroideColor,
     },
   })
   const color = useWatch({ control: form.control, name: 'calleColor' })
   const grosor = useWatch({ control: form.control, name: 'calleGrosor' })
+  const colorCentroide = useWatch({ control: form.control, name: 'centroideColor' })
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="max-w-xl space-y-4">
       <div>
         <h2 className="text-sm font-semibold text-foreground">Trazo y centroides</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          El color y el grosor se aplican a las líneas de las calles. El símbolo marca el centroide de cada predio.
+          El color y el grosor se aplican a las líneas de las calles. El símbolo y su color marcan el centroide de cada predio.
         </p>
       </div>
       {error ? (
@@ -164,7 +166,7 @@ function MapaEstiloForm({
                         onBlur={field.onBlur}
                         ref={opcion === 'circulo' ? field.ref : undefined}
                       />
-                      <span dangerouslySetInnerHTML={{ __html: svgCentroide(opcion, 28, '#0f766e') }} />
+                      <span dangerouslySetInnerHTML={{ __html: svgCentroide(opcion, 28, colorCentroide) }} />
                       {ETIQUETAS[opcion]}
                     </label>
                   )
@@ -176,6 +178,30 @@ function MapaEstiloForm({
         {form.formState.errors.centroideSimbolo?.message ? (
           <p className="text-sm text-destructive">{form.formState.errors.centroideSimbolo.message}</p>
         ) : null}
+        <FormField
+          label="Color del símbolo"
+          htmlFor="centroide-color"
+          error={form.formState.errors.centroideColor?.message}
+        >
+          <Controller
+            name="centroideColor"
+            control={form.control}
+            render={({ field }) => (
+              <div className="flex items-center gap-3">
+                <input
+                  id="centroide-color"
+                  type="color"
+                  className="h-10 w-14 cursor-pointer rounded-lg border border-border bg-card p-1"
+                  value={field.value}
+                  onChange={(event) => field.onChange(event.target.value)}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                />
+                <span className="text-sm tabular-nums text-muted-foreground">{field.value}</span>
+              </div>
+            )}
+          />
+        </FormField>
       </FormLayout>
     </form>
   )

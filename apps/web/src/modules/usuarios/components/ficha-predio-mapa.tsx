@@ -138,6 +138,7 @@ function MapaPunto({
 }) {
   const estilo = useEstiloMapa()
   const simbolo = estilo.data?.centroideSimbolo ?? 'circulo'
+  const colorCentroide = estilo.data?.centroideColor ?? '#0f766e'
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markerRef = useRef<L.Marker | null>(null)
@@ -180,7 +181,7 @@ function MapaPunto({
       return
     }
     const point = L.latLng(latitud, longitud)
-    const icono = iconoCentroide(simbolo, '#0f766e', true)
+    const icono = iconoCentroide(simbolo, colorCentroide, true)
     if (!markerRef.current) {
       markerRef.current = L.marker(point, { icon: icono }).addTo(map)
     } else {
@@ -188,7 +189,7 @@ function MapaPunto({
       markerRef.current.setIcon(icono)
     }
     map.setView(point, Math.max(map.getZoom(), 17))
-  }, [latitud, longitud, simbolo])
+  }, [colorCentroide, latitud, longitud, simbolo])
 
   useEffect(() => {
     const map = mapRef.current

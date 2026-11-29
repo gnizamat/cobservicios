@@ -29,12 +29,6 @@ function etiquetaPredio(predio: PredioMapa) {
     .join(' · ')
 }
 
-function colorCalle(nombre: string) {
-  let hash = 0
-  for (const char of nombre) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return `hsl(${hash % 360} 62% 42%)`
-}
-
 function centroideDe(predio: PredioMapa) {
   if (predio.latitud == null || predio.longitud == null) return null
   if (predio.coordEste && predio.coordNorte) {
@@ -323,6 +317,7 @@ function MapaVista({
 }) {
   const estilo = useEstiloMapa()
   const simbolo = estilo.data?.centroideSimbolo ?? 'circulo'
+  const colorCentroide = estilo.data?.centroideColor ?? '#0f766e'
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const capaRef = useRef<L.FeatureGroup | null>(null)
@@ -378,7 +373,7 @@ function MapaVista({
       const punto: L.LatLngExpression = [predio.latitud, predio.longitud]
       bounds.push(punto)
       const marker = L.marker(punto, {
-        icon: iconoCentroide(simbolo, colorCalle(predio.calle), predio.id === elegidoId),
+        icon: iconoCentroide(simbolo, colorCentroide, predio.id === elegidoId),
         zIndexOffset: predio.id === elegidoId ? 500 : 0,
       })
       const centroide = centroideDe(predio)
@@ -389,7 +384,7 @@ function MapaVista({
       marker.addTo(capa)
     }
     if (bounds.length > 1 && !elegidoId) map.fitBounds(L.latLngBounds(bounds), { padding: [24, 24], maxZoom: 17 })
-  }, [elegidoId, puntos, simbolo])
+  }, [colorCentroide, elegidoId, puntos, simbolo])
 
   useEffect(() => {
     const map = mapRef.current

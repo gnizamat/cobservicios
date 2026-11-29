@@ -8,14 +8,15 @@ export const ESTILO_MAPA_DEFECTO = {
   calleColor: '#0f766e',
   calleGrosor: 4,
   centroideSimbolo: 'circulo' as SimboloCentroide,
+  centroideColor: '#0f766e',
 }
 
 export function esSimboloCentroide(valor: string): valor is SimboloCentroide {
   return (SIMBOLOS_CENTROIDE as readonly string[]).includes(valor)
 }
 
-export function colorHex(valor: string) {
-  return /^#[0-9a-fA-F]{6}$/.test(valor) ? valor.toLowerCase() : ESTILO_MAPA_DEFECTO.calleColor
+export function colorHex(valor: string, respaldo = ESTILO_MAPA_DEFECTO.calleColor) {
+  return /^#[0-9a-fA-F]{6}$/.test(valor) ? valor.toLowerCase() : respaldo
 }
 
 function medida(valor: number) {
@@ -23,7 +24,7 @@ function medida(valor: number) {
 }
 
 export function svgCentroide(simbolo: SimboloCentroide, tam: number, color: string) {
-  const fondo = colorHex(color)
+  const fondo = colorHex(color, ESTILO_MAPA_DEFECTO.centroideColor)
   const medio = medida(tam / 2)
   const forma =
     simbolo === 'cuadrado'

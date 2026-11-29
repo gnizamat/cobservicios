@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FilterSelect } from '@/design-system/molecules'
 import { DataTable } from '@/design-system/organisms'
-import { useSaveSectorCentro, useSectores, useSectoresCentro } from '@/modules/catalogo/api'
+import { useSaveSectorCentro, useSectores, useSectoresCentro, type SectorCentroItem } from '@/modules/catalogo/api'
 import { SectorForm } from '@/modules/catalogo/components/sector-form'
 import { CatalogWorkspace } from '@/modules/catalogo/components/catalog-workspace'
 import { useRecordSelection } from '@/modules/catalogo/components/use-record-selection'
@@ -13,11 +13,7 @@ const columns = [
   { key: 'nombre', header: 'Sector' },
 ]
 
-function sectoresVisibles(
-  filas: { id: string; centro_id: string; nombre: string; centro: { nombre: string; codigo: string } | null }[],
-  centroId: string,
-  search: string,
-) {
+function sectoresVisibles(filas: SectorCentroItem[], centroId: string, search: string) {
   return filas
     .filter(
       (row) =>

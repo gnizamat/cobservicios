@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Input, Select } from '@/design-system/atoms'
 import { FilterSelect, ListFilters, PageHeader } from '@/design-system/molecules'
 import { DataTable } from '@/design-system/organisms'
@@ -39,6 +39,7 @@ export function CobranzaFacturacionesPage() {
   const territorio = useTerritorioCobranza()
   const predios = usePrediosACobrar({ sectorId, calleId, search })
   const rows = predios.data ?? []
+  const deudaPorUsuario = useMemo(() => totalesPorUsuario(predios.data ?? []), [predios.data])
 
   useEffect(() => {
     if (predioId && predios.data && !predios.data.some((row) => row.predioId === predioId)) {
@@ -86,7 +87,7 @@ export function CobranzaFacturacionesPage() {
         description={
           esPagos
             ? 'Pagos del periodo. Filtrá por centro poblado, caja y fechas. Imprimí el recibo o eliminá el pago con tu contraseña.'
-            : 'Predios con facturas pendientes. Filtrá por centro poblado y calle, elegí el predio y marcá las facturas a cobrar.'
+            : 'Predios con facturas pendientes. Filtrá por centro poblado y calle, y cobrá desde el botón de cada predio.'
         }
         actions={
           <div className="flex rounded-lg border border-border p-0.5">
@@ -154,44 +155,48 @@ export function CobranzaFacturacionesPage() {
         </p>
       ) : null}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_34rem]">
-        <section className="min-w-0">
-          {predios.isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando predios con facturas…</p>
-          ) : predios.isError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {(predios.error as Error).message}
-            </p>
-          ) : (
-            <DataTable
-              columns={[
-                { key: 'usuario', header: 'Usuario', className: 'whitespace-nowrap px-1.5' },
-                { key: 'predio', header: 'Predio', className: 'whitespace-nowrap px-1.5' },
-                { key: 'sector', header: 'Centro poblado', className: 'whitespace-nowrap px-1.5' },
-                { key: 'calle', header: 'Calle', className: 'whitespace-nowrap px-1.5' },
-                { key: 'facturas', header: 'Facturas', className: 'whitespace-nowrap px-1.5 text-right' },
-                { key: 'monto', header: 'Pendiente', className: 'whitespace-nowrap px-1.5 text-right' },
-              ]}
-              rows={rows}
-              rowKey={(row) => row.predioId}
-              selectedKey={predioId ?? undefined}
-              onRowSelect={(row) => {
+      <section className="min-w-0">
+        {predios.isLoading ? (
+          <p className="text-sm text-muted-foreground">Cargando predios con facturas…</p>
+        ) : predios.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {(predios.error as Error).message}
+          </p>
+        ) : (
+          <DataTable
+            columns={[
+              { key: 'usuario', header: 'Usuario', className: 'whitespace-nowrap px-1.5' },
+              { key: 'predio', header: 'Predio', className: 'whitespace-nowrap px-1.5' },
+              { key: 'sector', header: 'Centro poblado', className: 'whitespace-nowrap px-1.5' },
+              { key: 'calle', header: 'Calle', className: 'whitespace-nowrap px-1.5' },
+              { key: 'facturas', header: 'Facturas', className: 'whitespace-nowrap px-1.5 text-right' },
+              { key: 'monto', header: 'Pendiente', className: 'whitespace-nowrap px-1.5 text-right' },
+              { key: 'deuda', header: 'Deuda del usuario', className: 'whitespace-nowrap px-1.5 text-right' },
+              { key: 'cobrar', header: '', className: 'whitespace-nowrap px-1.5 text-right' },
+            ]}
+            rows={rows}
+            rowKey={(row) => row.predioId}
+            emptyMessage="No hay predios con facturas pendientes para ese centro y esa calle."
+            renderCell={(row, key) =>
+              renderPredio(row, key, deudaPorUsuario.get(claveUsuario(row)) ?? row.monto, () => {
                 setAviso(null)
                 setPredioId(row.predioId)
-              }}
-              emptyMessage="No hay predios con facturas pendientes para ese centro y esa calle."
-              renderCell={(row, key) => renderPredio(row, key)}
-            />
-          )}
-        </section>
-        <CobroPanel
+              })
+            }
+          />
+        )}
+      </section>
+      {predioId ? (
+        <CobroDialog
           predioId={predioId}
+          onClose={() => setPredioId(null)}
           onCobrado={(mensaje, pagoId) => {
+            setPredioId(null)
             setAviso(mensaje)
             setReciboId(pagoId)
           }}
         />
-      </div>
+      ) : null}
       {reciboId ? <ReciboPagoDialog id={reciboId} onClose={() => setReciboId(null)} /> : null}
       </>
       )}
@@ -199,7 +204,20 @@ export function CobranzaFacturacionesPage() {
   )
 }
 
-function renderPredio(row: PredioCobranza, key: string) {
+function claveUsuario(row: PredioCobranza) {
+  return row.documento || row.usuario || row.predioId
+}
+
+function totalesPorUsuario(rows: PredioCobranza[]) {
+  const totales = new Map<string, number>()
+  for (const row of rows) {
+    const clave = claveUsuario(row)
+    totales.set(clave, (totales.get(clave) ?? 0) + row.monto)
+  }
+  return totales
+}
+
+function renderPredio(row: PredioCobranza, key: string, deudaUsuario: number, onCobrar: () => void) {
   if (key === 'usuario') {
     return (
       <div>
@@ -217,7 +235,53 @@ function renderPredio(row: PredioCobranza, key: string) {
   if (key === 'monto') {
     return <span className="block text-right tabular-nums">{formatMoney(row.monto)}</span>
   }
+  if (key === 'deuda') {
+    return <span className="block text-right font-medium tabular-nums">{formatMoney(deudaUsuario)}</span>
+  }
+  if (key === 'cobrar') {
+    return (
+      <Button type="button" size="sm" onClick={onCobrar}>
+        Cobrar
+      </Button>
+    )
+  }
   return null
+}
+
+function CobroDialog({
+  predioId,
+  onClose,
+  onCobrado,
+}: {
+  predioId: string
+  onClose: () => void
+  onCobrado: (mensaje: string, pagoId: string) => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="cobro-ventana-titulo"
+      className="m-auto w-[min(44rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] max-w-none overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-sm)] backdrop:bg-foreground/40"
+      onClose={onClose}
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="cobro-ventana-titulo" className="text-base font-semibold text-foreground">
+          Cobrar
+        </h2>
+        <Button type="button" variant="outline" size="sm" onClick={() => dialogRef.current?.close()}>
+          Cerrar
+        </Button>
+      </div>
+      <CobroPanel predioId={predioId} onCobrado={onCobrado} />
+    </dialog>
+  )
 }
 
 function CobroPanel({
@@ -297,13 +361,7 @@ function CobroPanel({
     )
   }
 
-  if (!predioId) {
-    return (
-      <aside className="rounded-2xl border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
-        Elegí un predio para ver sus facturaciones y cobrarlas.
-      </aside>
-    )
-  }
+  if (!predioId) return null
 
   if (detalle.isLoading) {
     return <p className="text-sm text-muted-foreground">Cargando facturaciones…</p>
@@ -321,7 +379,7 @@ function CobroPanel({
   if (!predio) return null
 
   return (
-    <aside className="space-y-3 rounded-2xl border border-border bg-card p-4">
+    <div className="space-y-3">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -447,7 +505,7 @@ function CobroPanel({
       <Button type="button" disabled={!puedeCobrar || cobrar.isPending} onClick={cobrarSeleccion}>
         {cobrar.isPending ? 'Cobrando…' : 'Cobrar'}
       </Button>
-    </aside>
+    </div>
   )
 }
 
