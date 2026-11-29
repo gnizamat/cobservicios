@@ -18,7 +18,7 @@ import {
 } from '@/modules/catalogo'
 import { useGuardarPoligonoSector, useVerticesSectores } from '@/modules/configuracion/api'
 import { PoligonoUtmMapa } from '@/modules/configuracion/components/poligono-utm-mapa'
-import { ETIQUETA_ZONA_UTM, formatoUtm, type VerticeUtm } from '@/modules/configuracion/lib/utm'
+import { ETIQUETA_ZONA_UTM, type VerticeUtm } from '@/modules/configuracion/lib/utm'
 
 interface VerticeEditable extends VerticeUtm {
   clave: string
@@ -293,7 +293,11 @@ function CentroForm({
             setVertices((actual) => actual.filter((_, itemIndex) => itemIndex !== index))
           }
         />
-        <VerticesUtm vertices={vertices} onChange={setVertices} />
+        {vertices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Todavía no hay vértices. El primer clic en el mapa empieza el contorno.
+          </p>
+        ) : null}
         <Button type="submit" disabled={submitting}>
           {submitting ? <Icon icon={LoaderCircle} className="animate-spin" /> : null}
           {initial ? 'Guardar cambios' : 'Registrar centro poblado'}
@@ -303,82 +307,3 @@ function CentroForm({
   )
 }
 
-function VerticesUtm({
-  vertices,
-  onChange,
-}: {
-  vertices: VerticeEditable[]
-  onChange: (vertices: VerticeEditable[]) => void
-}) {
-  if (vertices.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Todavía no hay vértices. El primer clic en el mapa empieza el contorno.
-      </p>
-    )
-  }
-
-  function confirmar(index: number, campo: 'este' | 'norte', texto: string) {
-    const valor = Number(texto.replace(',', '.'))
-    if (!Number.isFinite(valor)) return
-    const redondeado = Math.round(valor * 1000) / 1000
-    onChange(
-      vertices.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, [campo]: redondeado } : item,
-      ),
-    )
-  }
-
-  return (
-    <div className="overflow-hidden rounded-lg border border-border">
-      <table className="w-full text-[13px]">
-        <thead className="bg-secondary/50 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
-          <tr>
-            <th className="w-14 px-2.5 py-2 font-semibold">N°</th>
-            <th className="px-2.5 py-2 font-semibold">Este (m)</th>
-            <th className="px-2.5 py-2 font-semibold">Norte (m)</th>
-            <th className="w-24 px-2.5 py-2" />
-          </tr>
-        </thead>
-        <tbody>
-          {vertices.map((vertice, index) => (
-            <tr key={vertice.clave} className="border-t border-border/70">
-              <td className="px-2.5 py-1.5 tabular-nums">{index + 1}</td>
-              <td className="px-2.5 py-1.5">
-                <Input
-                  key={`${vertice.clave}-este-${vertice.este}`}
-                  aria-label={`Este del vértice ${index + 1}`}
-                  className="h-8 tabular-nums"
-                  inputMode="decimal"
-                  defaultValue={formatoUtm(vertice.este)}
-                  onBlur={(event) => confirmar(index, 'este', event.target.value)}
-                />
-              </td>
-              <td className="px-2.5 py-1.5">
-                <Input
-                  key={`${vertice.clave}-norte-${vertice.norte}`}
-                  aria-label={`Norte del vértice ${index + 1}`}
-                  className="h-8 tabular-nums"
-                  inputMode="decimal"
-                  defaultValue={formatoUtm(vertice.norte)}
-                  onBlur={(event) => confirmar(index, 'norte', event.target.value)}
-                />
-              </td>
-              <td className="px-2.5 py-1.5 text-right">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2"
-                  onClick={() => onChange(vertices.filter((_, itemIndex) => itemIndex !== index))}
-                >
-                  Quitar
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}

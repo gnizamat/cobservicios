@@ -8,6 +8,7 @@ import {
   utmToLatLng,
   type VerticeUtm,
 } from '@/modules/configuracion/lib/utm'
+import { capaGoogle, controlUbicacion } from '@/shared/maps/google-mapa'
 
 const CENTRO = { lat: -5.1947, lng: -80.6165 }
 const TRAZO = { color: '#0f766e', weight: 2, fillColor: '#14b8a6', fillOpacity: 0.28, interactive: false }
@@ -84,9 +85,8 @@ export function PoligonoUtmMapa({ vertices, onPlace, onMove, onRemove }: Poligon
       zoom: 14,
       doubleClickZoom: false,
     })
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(map)
+    capaGoogle(map)
+    const quitarUbicacion = controlUbicacion(map)
     const grupo = L.layerGroup().addTo(map)
     const alClic = (event: L.LeafletMouseEvent) => {
       if (performance.now() < ignorarClicHasta.current) return
@@ -111,6 +111,7 @@ export function PoligonoUtmMapa({ vertices, onPlace, onMove, onRemove }: Poligon
     const frame = requestAnimationFrame(() => map.invalidateSize())
     return () => {
       cancelAnimationFrame(frame)
+      quitarUbicacion()
       map.off('click', alClic)
       map.remove()
       mapRef.current = null
@@ -197,7 +198,7 @@ export function PoligonoUtmMapa({ vertices, onPlace, onMove, onRemove }: Poligon
         ref={host}
         role="application"
         aria-label={`Mapa para marcar el polígono del centro poblado en UTM zona ${ETIQUETA_ZONA_UTM}`}
-        className="h-96 w-full overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_.leaflet-div-icon]:border-0 [&_.leaflet-div-icon]:bg-transparent [&_img]:max-w-none"
+        className="h-[70vh] min-h-[28rem] w-full overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_.leaflet-div-icon]:border-0 [&_.leaflet-div-icon]:bg-transparent [&_img]:max-w-none"
       />
       {puntoActivo != null ? (
         <Button

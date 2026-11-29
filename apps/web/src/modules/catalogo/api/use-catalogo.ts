@@ -4,11 +4,13 @@ import {
   listCostos,
   listHistorialCostos,
   listSectores,
+  listSectoresCentro,
   listServicios,
   listTarifas,
   saveCalle,
   saveCosto,
   saveSector,
+  saveSectorCentro,
   saveServicio,
   saveTarifa,
   setSectorActivo,
@@ -17,6 +19,7 @@ import { catalogoQueryKeys } from '@/modules/catalogo/api/query-keys'
 import type {
   CallePayload,
   CostoPayload,
+  SectorCentroPayload,
   SectorPayload,
   ServicioPayload,
   TarifaPayload,
@@ -67,6 +70,20 @@ export function useSaveSector() {
   return useCatalogSave<SectorPayload, Awaited<ReturnType<typeof saveSector>>>(
     catalogoQueryKeys.sectores,
     saveSector,
+  )
+}
+
+export function useSectoresCentro() {
+  return useQuery({
+    queryKey: catalogoQueryKeys.sectoresCentro,
+    queryFn: listSectoresCentro,
+  })
+}
+
+export function useSaveSectorCentro() {
+  return useCatalogSave<SectorCentroPayload, Awaited<ReturnType<typeof saveSectorCentro>>>(
+    catalogoQueryKeys.sectoresCentro,
+    saveSectorCentro,
   )
 }
 

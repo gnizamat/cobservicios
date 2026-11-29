@@ -10,6 +10,7 @@ export const organizacionQueryKeys = {
   cajas: ['configuracion', 'cajas'] as const,
   documentos: ['configuracion', 'documentos'] as const,
   poligonos: ['configuracion', 'poligonos-sectores'] as const,
+  estiloMapa: ['configuracion', 'estilo-mapa'] as const,
   colaboradores: ['configuracion', 'colaboradores'] as const,
   marcasMedidor: ['configuracion', 'marcas-medidor'] as const,
 }

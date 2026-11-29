@@ -2,6 +2,7 @@ import { asCatalogError, embedOne } from '@/modules/catalogo/api/errors'
 import type {
   CallePayload,
   CostoPayload,
+  SectorCentroPayload,
   SectorPayload,
   ServicioPayload,
   TarifaPayload,
@@ -19,6 +20,15 @@ import type {
 
 export type CalleListItem = CatCalle & {
   sector: Pick<CatSector, 'id' | 'codigo' | 'nombre'> | null
+}
+
+export type SectorCentroItem = {
+  id: string
+  centro_id: string
+  nombre: string
+  created_at: string
+  updated_at: string
+  centro: Pick<CatSector, 'id' | 'codigo' | 'nombre'> | null
 }
 
 export type CostoListItem = CatCostoTarifa & {
@@ -50,6 +60,35 @@ export async function saveSector(
   const { data, error } = await query.select('*').single()
   if (error) throw asCatalogError(error)
   return data
+}
+
+export async function listSectoresCentro(): Promise<SectorCentroItem[]> {
+  const { data, error } = await supabase
+    .from('cat_sectores_cp')
+    .select('id, centro_id, nombre, created_at, updated_at, centro:cat_sectores ( id, codigo, nombre )')
+    .order('nombre', { ascending: true })
+  if (error) throw asCatalogError(error)
+  return (data ?? []).map((row) => ({
+    ...row,
+    centro: embedOne(row.centro),
+  }))
+}
+
+export async function saveSectorCentro(
+  id: string | null,
+  payload: SectorCentroPayload,
+): Promise<SectorCentroItem> {
+  const query = id
+    ? supabase.from('cat_sectores_cp').update(payload).eq('id', id)
+    : supabase.from('cat_sectores_cp').insert(payload)
+  const { data, error } = await query
+    .select('id, centro_id, nombre, created_at, updated_at, centro:cat_sectores ( id, codigo, nombre )')
+    .single()
+  if (error?.code === '23505') {
+    throw new Error('Ese centro poblado ya tiene un sector con ese nombre.')
+  }
+  if (error) throw asCatalogError(error)
+  return { ...data, centro: embedOne(data.centro) }
 }
 
 export async function listCalles(): Promise<CalleListItem[]> {

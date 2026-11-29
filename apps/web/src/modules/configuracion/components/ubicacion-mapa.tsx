@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { capaGoogle, controlUbicacion } from '@/shared/maps/google-mapa'
 
 const SEDE = { lat: -5.1947, lng: -80.6165 }
 
@@ -28,14 +29,16 @@ export function UbicacionMapa({ latitud, longitud, onPick }: UbicacionMapaProps)
       center: [SEDE.lat, SEDE.lng],
       zoom: 15,
     })
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(map)
-    map.on('click', (event) => {
+    capaGoogle(map)
+    const quitarUbicacion = controlUbicacion(map)
+    const alClic = (event: L.LeafletMouseEvent) => {
       onPickRef.current(roundCoordinate(event.latlng.lat), roundCoordinate(event.latlng.lng))
-    })
+    }
+    map.on('click', alClic)
     mapRef.current = map
     return () => {
+      quitarUbicacion()
+      map.off('click', alClic)
       map.remove()
       mapRef.current = null
       markerRef.current = null

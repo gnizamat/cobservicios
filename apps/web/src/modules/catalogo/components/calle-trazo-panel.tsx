@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Button } from '@/design-system/atoms'
 import { useTrazosCalles, useGuardarTrazoCalle } from '@/modules/catalogo/api/calle-trazo-api'
-import { useVerticesSectores } from '@/modules/configuracion/api'
+import { useEstiloMapa, useVerticesSectores } from '@/modules/configuracion/api'
 import {
   ETIQUETA_ZONA_UTM,
   formatoUtm,
@@ -12,6 +12,7 @@ import {
   utmToLatLng,
   type VerticeUtm,
 } from '@/modules/configuracion/lib/utm'
+import { capaGoogle, controlUbicacion } from '@/shared/maps/google-mapa'
 
 const POLIGONO = {
   color: '#0f766e',
@@ -20,8 +21,6 @@ const POLIGONO = {
   fillOpacity: 0.16,
   interactive: false,
 }
-const LINEA = { color: '#0f766e', weight: 4, interactive: false }
-const OTRA = { color: '#475569', weight: 3, opacity: 0.85 }
 
 export interface CalleTrazoPanelProps {
   sectorId: string
@@ -244,6 +243,9 @@ function TrazoMapa({
   onElegir: (calleId: string) => void
   onRechazo: (mensaje: string) => void
 }) {
+  const estilo = useEstiloMapa()
+  const colorLinea = estilo.data?.calleColor ?? '#0f766e'
+  const grosorLinea = estilo.data?.calleGrosor ?? 4
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const grupoRef = useRef<L.LayerGroup | null>(null)
@@ -272,13 +274,8 @@ function TrazoMapa({
     const element = host.current
     if (!element || mapRef.current) return
     const map = L.map(element, { zoom: 16 })
-    L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics',
-        maxZoom: 19,
-      },
-    ).addTo(map)
+    capaGoogle(map)
+    const quitarUbicacion = controlUbicacion(map)
     const grupo = L.featureGroup().addTo(map)
     const alClicCapa = (event: L.LeafletEvent) => {
       const origen = (event as L.LeafletEvent & { propagatedFrom?: L.Layer }).propagatedFrom
@@ -336,6 +333,7 @@ function TrazoMapa({
     const frame = requestAnimationFrame(() => map.invalidateSize())
     return () => {
       cancelAnimationFrame(frame)
+      quitarUbicacion()
       map.off('click', alClic)
       grupo.off('click', alClicCapa)
       grupo.off('dragstart', alArrastrar)
@@ -362,14 +360,20 @@ function TrazoMapa({
           return punto ? [punto] : []
         })
         if (linea.length < 2) continue
-        const trazo = L.polyline(linea, OTRA).addTo(grupo)
+        const trazo = L.polyline(linea, {
+          color: colorLinea,
+          weight: grosorLinea,
+          opacity: 0.55,
+        }).addTo(grupo)
         metaRef.current.set(trazo, { tipo: 'calle', id: otra.id })
       }
       const propia = vertices.flatMap((vertice) => {
         const punto = aGeografico(vertice)
         return punto ? [punto] : []
       })
-      if (propia.length >= 2) L.polyline(propia, LINEA).addTo(grupo)
+      if (propia.length >= 2) {
+        L.polyline(propia, { color: colorLinea, weight: grosorLinea, interactive: false }).addTo(grupo)
+      }
       vertices.forEach((vertice, index) => {
         const punto = aGeografico(vertice)
         if (!punto) return
@@ -385,7 +389,7 @@ function TrazoMapa({
     return () => {
       grupo?.clearLayers()
     }
-  }, [editable, otras, poligono, puntoActivo, vertices])
+  }, [colorLinea, editable, grosorLinea, otras, poligono, puntoActivo, vertices])
 
   const contornoClave = poligono.map((vertice) => `${vertice.este},${vertice.norte}`).join('|')
   useEffect(() => {

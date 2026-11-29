@@ -40,6 +40,7 @@ export function CalleForm({ initial, sectores, submitting, onSubmit }: CalleForm
       noValidate
     >
       <FormLayout
+        dense
         columns={1}
         footer={
           <Button type="submit" disabled={submitting}>

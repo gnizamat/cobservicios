@@ -1,5 +1,6 @@
-import { Building2, MapPinned, MapPin } from 'lucide-react'
+import { Building2, MapPin, Spline } from 'lucide-react'
 import { useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '@/design-system/atoms'
 import { AppShell } from '@/design-system/templates'
 import {
@@ -9,7 +10,7 @@ import {
   useSaveUbicacion,
   useUploadLogo,
 } from '@/modules/configuracion/api'
-import { CentrosPobladosPanel } from '@/modules/configuracion/components/centros-poblados-panel'
+import { MapaEstiloPanel } from '@/modules/configuracion/components/mapa-estilo-panel'
 import { DatosJassForm } from '@/modules/configuracion/components/datos-jass-form'
 import { UbicacionForm } from '@/modules/configuracion/components/ubicacion-form'
 import { cn } from '@/shared/lib/utils'
@@ -17,13 +18,19 @@ import { cn } from '@/shared/lib/utils'
 const secciones = [
   { id: 'datos', label: 'Datos de la JASS', icon: Building2 },
   { id: 'ubicacion', label: 'Ubicación', icon: MapPin },
-  { id: 'centros', label: 'Centros poblados', icon: MapPinned },
+  { id: 'mapa', label: 'Trazo y centroides', icon: Spline },
 ] as const
 
 type SeccionId = (typeof secciones)[number]['id']
 
+function seccionDesde(valor: string | null): SeccionId {
+  return secciones.some((item) => item.id === valor) ? (valor as SeccionId) : 'datos'
+}
+
 export function OrganizacionPage() {
-  const [seccion, setSeccion] = useState<SeccionId>('datos')
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('seccion')
+  const seccion = seccionDesde(pedido)
   const [notice, setNotice] = useState<string | null>(null)
   const organizacion = useOrganizacion()
   const saveDatos = useSaveDatosJass()
@@ -38,14 +45,17 @@ export function OrganizacionPage() {
     (removeLogo.error as Error | null)?.message ??
     null
 
+  if (pedido === 'centros') return <Navigate to="/catalogo/centros-poblados" replace />
+  if (pedido === 'calles') return <Navigate to="/catalogo/calles" replace />
+
   return (
-    <AppShell className={seccion === 'centros' ? 'max-w-none' : undefined}>
+    <AppShell>
       <header className="mb-6 space-y-1">
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-foreground">
           Configuración de la JASS
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Nombre, logo y contacto de la junta, la sede en el mapa y el polígono UTM de cada centro poblado.
+          Nombre, logo y contacto de la junta, la sede en el mapa y el estilo del trazo.
         </p>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -59,7 +69,8 @@ export function OrganizacionPage() {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   setNotice(null)
-                  setSeccion(item.id)
+                  if (item.id === 'datos') setParams({}, { replace: true })
+                  else setParams({ seccion: item.id }, { replace: true })
                 }}
                 className={cn(
                   'flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-muted-foreground hover:bg-secondary hover:text-foreground',
@@ -78,13 +89,13 @@ export function OrganizacionPage() {
               {notice}
             </p>
           ) : null}
-          {error && seccion !== 'centros' ? (
+          {(seccion === 'datos' || seccion === 'ubicacion') && error ? (
             <p role="alert" className="mb-3 text-sm text-destructive">
               {error}
             </p>
           ) : null}
-          {seccion === 'centros' ? (
-            <CentrosPobladosPanel />
+          {seccion === 'mapa' ? (
+            <MapaEstiloPanel onSaved={() => setNotice('Se guardó el estilo del mapa.')} />
           ) : organizacion.isLoading ? (
             <p className="text-sm text-muted-foreground">Cargando la configuración…</p>
           ) : organizacion.data && seccion === 'datos' ? (

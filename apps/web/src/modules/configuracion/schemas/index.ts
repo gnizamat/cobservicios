@@ -40,3 +40,11 @@ export const ubicacionSchema = z
   })
 
 export type UbicacionValues = z.infer<typeof ubicacionSchema>
+
+export const mapaEstiloSchema = z.object({
+  calleColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Elegí un color.'),
+  calleGrosor: z.number().int().min(1, 'El mínimo es 1.').max(12, 'El máximo es 12.'),
+  centroideSimbolo: z.enum(['circulo', 'cuadrado', 'rombo', 'triangulo', 'pin']),
+})
+
+export type MapaEstiloValues = z.infer<typeof mapaEstiloSchema>

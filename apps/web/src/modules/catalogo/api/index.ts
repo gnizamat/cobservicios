@@ -3,16 +3,18 @@ export {
   listCostos,
   listHistorialCostos,
   listSectores,
+  listSectoresCentro,
   listServicios,
   listTarifas,
   saveCalle,
   saveCosto,
   saveSector,
+  saveSectorCentro,
   saveServicio,
   saveTarifa,
   categoriaServicioLabel,
 } from './catalogo-api'
-export type { CalleListItem, CostoListItem } from './catalogo-api'
+export type { CalleListItem, CostoListItem, SectorCentroItem } from './catalogo-api'
 export {
   useCalles,
   useCostos,
@@ -23,7 +25,9 @@ export {
   useSetSectorActivo,
   useSaveServicio,
   useSaveTarifa,
+  useSaveSectorCentro,
   useSectores,
+  useSectoresCentro,
   useServicios,
   useTarifas,
 } from './use-catalogo'

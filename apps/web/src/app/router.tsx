@@ -1,19 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { HomePage } from '@/app/pages/home-page'
 import { GuestOnly, LoginPage, RequireAuth } from '@/modules/auth'
-import {
-  CallesPage,
-  CostosTarifasPage,
-  SectoresPage,
-  ServiciosPage,
-  TarifasPage,
-} from '@/modules/catalogo'
+import { CallesPage, CostosTarifasPage, SectoresPage, ServiciosPage, TarifasPage } from '@/modules/catalogo'
 import { AsambleasSectionPage } from '@/modules/asambleas'
 import { CobranzaFacturacionesPage, PagosListadoPage } from '@/modules/cobranza'
 import {
   CobranzaConfigPage,
   HidrometriaConfigPage,
   IntegracionesPage,
+  CentrosPobladosPage,
   OrganizacionPage,
   SistemaPage,
 } from '@/modules/configuracion'
@@ -48,6 +43,7 @@ const implementedExact = new Set([
   '/padron/mapa',
   '/padron/transferencias',
   '/catalogo/sectores',
+  '/catalogo/centros-poblados',
   '/catalogo/calles',
   '/catalogo/servicios',
   '/catalogo/tarifas',
@@ -97,6 +93,7 @@ export function AppRouter() {
         <Route path="/padron/transferencias" element={<TransferenciaPrediosPage />} />
 
         <Route path="/catalogo/sectores" element={<SectoresPage />} />
+        <Route path="/catalogo/centros-poblados" element={<CentrosPobladosPage />} />
         <Route path="/catalogo/calles" element={<CallesPage />} />
         <Route path="/catalogo/servicios" element={<ServiciosPage />} />
         <Route path="/catalogo/tarifas" element={<TarifasPage />} />

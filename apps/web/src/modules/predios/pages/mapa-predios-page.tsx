@@ -6,14 +6,14 @@ import { Icon, Input, Select } from '@/design-system/atoms'
 import { AppShell } from '@/design-system/templates'
 import { useSectores } from '@/modules/catalogo'
 import { useCompletarCentroides, usePrediosMapa, useUbicarPredio, type PredioMapa } from '@/modules/predios/api/mapa-api'
-import { useOrganizacion } from '@/modules/configuracion/api'
+import { useEstiloMapa, useOrganizacion } from '@/modules/configuracion/api'
 import { ETIQUETA_ZONA_UTM, latLngToUtm } from '@/modules/configuracion/lib/utm'
 import { cn } from '@/shared/lib/utils'
+import { iconoCentroide } from '@/shared/maps/estilo-mapa'
+import { capaGoogle, controlUbicacion } from '@/shared/maps/google-mapa'
 
 const SEDE = { lat: -5.1947, lng: -80.6165 }
 const SIN_PREDIOS: PredioMapa[] = []
-const IMAGEN =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
 function normalizar(valor: string) {
   return valor
@@ -321,9 +321,12 @@ function MapaVista({
   onElegir: (id: string) => void
   onMapaClick: (latitud: number, longitud: number) => void
 }) {
+  const estilo = useEstiloMapa()
+  const simbolo = estilo.data?.centroideSimbolo ?? 'circulo'
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
-  const capaRef = useRef<L.LayerGroup | null>(null)
+  const capaRef = useRef<L.FeatureGroup | null>(null)
+  const marcasRef = useRef(new WeakMap<L.Layer, string>())
   const clickRef = useRef(onMapaClick)
   const elegirRef = useRef(onElegir)
   clickRef.current = onMapaClick
@@ -333,19 +336,31 @@ function MapaVista({
     const element = host.current
     if (!element || mapRef.current) return
     const map = L.map(element, { center: [centro.lat, centro.lng], zoom: 16 })
-    L.tileLayer(IMAGEN, {
-      attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics',
-      maxZoom: 19,
-    }).addTo(map)
-    capaRef.current = L.layerGroup().addTo(map)
-    map.on('click', (event) => {
+    capaGoogle(map)
+    const quitarUbicacion = controlUbicacion(map)
+    const capa = L.featureGroup().addTo(map)
+    capaRef.current = capa
+    const alClic = (event: L.LeafletMouseEvent) => {
+      const origen = event.originalEvent.target
+      if (origen instanceof Element && origen.closest('.leaflet-interactive, .leaflet-marker-icon')) return
       clickRef.current(
         Math.round(event.latlng.lat * 1_000_000) / 1_000_000,
         Math.round(event.latlng.lng * 1_000_000) / 1_000_000,
       )
-    })
+    }
+    const alMarcador = (event: L.LeafletEvent) => {
+      const origen = (event as L.LeafletEvent & { propagatedFrom?: L.Layer }).propagatedFrom
+      const id = origen ? marcasRef.current.get(origen) : undefined
+      if (!id) return
+      elegirRef.current(id)
+    }
+    map.on('click', alClic)
+    capa.on('click', alMarcador)
     mapRef.current = map
     return () => {
+      quitarUbicacion()
+      map.off('click', alClic)
+      capa.off('click', alMarcador)
       map.remove()
       mapRef.current = null
       capaRef.current = null
@@ -362,25 +377,19 @@ function MapaVista({
       if (predio.latitud == null || predio.longitud == null) continue
       const punto: L.LatLngExpression = [predio.latitud, predio.longitud]
       bounds.push(punto)
-      const marker = L.circleMarker(punto, {
-        radius: predio.id === elegidoId ? 9 : 6,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: colorCalle(predio.calle),
-        fillOpacity: 0.95,
+      const marker = L.marker(punto, {
+        icon: iconoCentroide(simbolo, colorCalle(predio.calle), predio.id === elegidoId),
+        zIndexOffset: predio.id === elegidoId ? 500 : 0,
       })
       const centroide = centroideDe(predio)
       marker.bindPopup(
         `<strong>${escapeHtml(etiquetaPredio(predio))}</strong><br>${escapeHtml(predio.calle)}<br>${escapeHtml(predio.usuario)}${centroide ? `<br>UTM ${ETIQUETA_ZONA_UTM}: E ${escapeHtml(centroide.este)} · N ${escapeHtml(centroide.norte)}` : ''}`,
       )
-      marker.on('click', (event) => {
-        L.DomEvent.stopPropagation(event.originalEvent)
-        elegirRef.current(predio.id)
-      })
+      marcasRef.current.set(marker, predio.id)
       marker.addTo(capa)
     }
     if (bounds.length > 1 && !elegidoId) map.fitBounds(L.latLngBounds(bounds), { padding: [24, 24], maxZoom: 17 })
-  }, [elegidoId, puntos])
+  }, [elegidoId, puntos, simbolo])
 
   useEffect(() => {
     const map = mapRef.current
@@ -392,7 +401,7 @@ function MapaVista({
   return (
     <div
       className={cn(
-        'min-h-0 flex-1 overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_img]:max-w-none',
+        'min-h-0 flex-1 overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_.leaflet-div-icon]:border-0 [&_.leaflet-div-icon]:bg-transparent [&_img]:max-w-none',
         ubicar && 'cursor-crosshair',
       )}
     >

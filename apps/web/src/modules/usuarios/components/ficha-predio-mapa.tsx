@@ -3,16 +3,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Select } from '@/design-system/atoms'
-import { useOrganizacion, useVerticesSectores } from '@/modules/configuracion/api'
+import { useEstiloMapa, useOrganizacion, useVerticesSectores } from '@/modules/configuracion/api'
 import { ETIQUETA_ZONA_UTM, latLngToUtm, utmToLatLng } from '@/modules/configuracion/lib/utm'
 import { useUbicarPredio } from '@/modules/predios/api/mapa-api'
 import type { FichaPredio } from '@/modules/usuarios/api/ficha-api'
 import { usuariosQueryKeys } from '@/modules/usuarios/api/query-keys'
 import { ubicacionPredio } from '@/modules/usuarios/lib/ficha-view'
+import { iconoCentroide } from '@/shared/maps/estilo-mapa'
+import { capaGoogle, controlUbicacion } from '@/shared/maps/google-mapa'
 
 const SEDE = { lat: -5.1947, lng: -80.6165 }
-const IMAGEN =
-  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
 function redondear(valor: number) {
   return Math.round(valor * 1_000_000) / 1_000_000
@@ -136,9 +136,11 @@ function MapaPunto({
   longitud: number | null
   onPick: (latitud: number, longitud: number) => void
 }) {
+  const estilo = useEstiloMapa()
+  const simbolo = estilo.data?.centroideSimbolo ?? 'circulo'
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
-  const markerRef = useRef<L.CircleMarker | null>(null)
+  const markerRef = useRef<L.Marker | null>(null)
   const onPickRef = useRef(onPick)
   const centroInicial = useRef(centro)
 
@@ -151,10 +153,8 @@ function MapaPunto({
     if (!element || mapRef.current) return
     const inicio = centroInicial.current
     const map = L.map(element, { center: [inicio.lat, inicio.lng], zoom: 17 })
-    L.tileLayer(IMAGEN, {
-      attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics',
-      maxZoom: 19,
-    }).addTo(map)
+    capaGoogle(map)
+    const quitarUbicacion = controlUbicacion(map)
     const alClic = (event: L.LeafletMouseEvent) => {
       onPickRef.current(redondear(event.latlng.lat), redondear(event.latlng.lng))
     }
@@ -163,6 +163,7 @@ function MapaPunto({
     const frame = requestAnimationFrame(() => map.invalidateSize())
     return () => {
       cancelAnimationFrame(frame)
+      quitarUbicacion()
       map.off('click', alClic)
       map.remove()
       mapRef.current = null
@@ -179,19 +180,15 @@ function MapaPunto({
       return
     }
     const point = L.latLng(latitud, longitud)
+    const icono = iconoCentroide(simbolo, '#0f766e', true)
     if (!markerRef.current) {
-      markerRef.current = L.circleMarker(point, {
-        radius: 9,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#0f766e',
-        fillOpacity: 0.95,
-      }).addTo(map)
+      markerRef.current = L.marker(point, { icon: icono }).addTo(map)
     } else {
       markerRef.current.setLatLng(point)
+      markerRef.current.setIcon(icono)
     }
     map.setView(point, Math.max(map.getZoom(), 17))
-  }, [latitud, longitud])
+  }, [latitud, longitud, simbolo])
 
   useEffect(() => {
     const map = mapRef.current
@@ -200,7 +197,7 @@ function MapaPunto({
   }, [centro.lat, centro.lng, latitud])
 
   return (
-    <div className="h-80 overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_img]:max-w-none">
+    <div className="h-80 overflow-hidden rounded-xl border border-border [&_.leaflet-container]:z-0 [&_.leaflet-container]:h-full [&_.leaflet-container]:w-full [&_.leaflet-div-icon]:border-0 [&_.leaflet-div-icon]:bg-transparent [&_img]:max-w-none">
       <div ref={host} className="h-full w-full" />
     </div>
   )

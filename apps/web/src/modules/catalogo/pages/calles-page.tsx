@@ -17,7 +17,7 @@ const columns = [
   { key: 'referencia', header: 'Referencia' },
 ]
 
-export function CallesPage() {
+export function CallesPage({ embedded = false }: { embedded?: boolean }) {
   const [searchInput, setSearchInput] = useState('')
   const [sectorId, setSectorId] = useState('all')
   const search = useDebouncedValue(searchInput.trim(), 200)
@@ -61,6 +61,7 @@ export function CallesPage() {
 
   return (
     <CatalogWorkspace
+      embedded={embedded}
       wide
       title="Calles"
       description="Calles del territorio. Filtrá por centro poblado o mirá las de todos."
@@ -84,7 +85,7 @@ export function CallesPage() {
       formTitle={selection.selected ? 'Calle cargada' : 'Nueva calle'}
       formDescription={
         selection.selected
-          ? `${selection.selected.nombre}. Elegí otra fila para reemplazar los datos del formulario.`
+          ? `${selection.selected.nombre}. Elegí otra fila para cambiarla.`
           : 'Indicá el sector, el nombre y una referencia.'
       }
       list={

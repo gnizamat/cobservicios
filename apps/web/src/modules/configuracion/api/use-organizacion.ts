@@ -6,6 +6,7 @@ import {
   saveUbicacion,
   uploadLogo,
 } from '@/modules/configuracion/api/organizacion-api'
+import { getEstiloMapa, saveEstiloMapa } from '@/modules/configuracion/api/mapa-estilo-api'
 import { guardarPoligonoSector, listVerticesSectores } from '@/modules/configuracion/api/poligono-api'
 import { organizacionQueryKeys } from '@/modules/configuracion/api/query-keys'
 import type { VerticeUtm } from '@/modules/configuracion/lib/utm'
@@ -39,6 +40,23 @@ export function useSaveUbicacion() {
 
 export function useUploadLogo() {
   return useOrganizacionMutation(uploadLogo)
+}
+
+export function useEstiloMapa() {
+  return useQuery({
+    queryKey: organizacionQueryKeys.estiloMapa,
+    queryFn: getEstiloMapa,
+  })
+}
+
+export function useGuardarEstiloMapa() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveEstiloMapa,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: organizacionQueryKeys.estiloMapa })
+    },
+  })
 }
 
 export function useVerticesSectores() {

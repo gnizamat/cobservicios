@@ -41,6 +41,32 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['cat_sectores']['Insert']>
         Relationships: []
       }
+      cat_sectores_cp: {
+        Row: {
+          id: string
+          centro_id: string
+          nombre: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          centro_id: string
+          nombre: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['cat_sectores_cp']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'cat_sectores_cp_centro_id_fkey'
+            columns: ['centro_id']
+            isOneToOne: false
+            referencedRelation: 'cat_sectores'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       cat_sector_vertices: {
         Row: {
           sector_id: string
@@ -1172,6 +1198,26 @@ export type Database = {
           updated_at?: string
         }
         Update: Partial<Database['public']['Tables']['org_jass']['Insert']>
+        Relationships: []
+      }
+      cfg_mapa: {
+        Row: {
+          id: boolean
+          calle_color: string
+          calle_grosor: number
+          centroide_simbolo: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          calle_color?: string
+          calle_grosor?: number
+          centroide_simbolo?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['cfg_mapa']['Insert']>
         Relationships: []
       }
       sys_roles: {

@@ -26,6 +26,25 @@ export function toSectorPayload(values: SectorFormValues): SectorPayload {
   }
 }
 
+export const sectorCentroFormSchema = z.object({
+  centro_id: z.string().trim().min(1, 'Seleccioná un centro poblado'),
+  nombre: requiredName,
+})
+
+export type SectorCentroFormValues = z.infer<typeof sectorCentroFormSchema>
+
+export interface SectorCentroPayload {
+  centro_id: string
+  nombre: string
+}
+
+export function toSectorCentroPayload(values: SectorCentroFormValues): SectorCentroPayload {
+  return {
+    centro_id: values.centro_id,
+    nombre: values.nombre.trim(),
+  }
+}
+
 export const calleFormSchema = z.object({
   sector_id: z.string().trim().min(1, 'Seleccioná un sector'),
   nombre: requiredName,

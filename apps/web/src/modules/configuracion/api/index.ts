@@ -1,6 +1,9 @@
 export { logoPublicUrl } from './organizacion-api'
 export type { Organizacion } from './organizacion-api'
+export type { MapaEstilo } from './mapa-estilo-api'
 export {
+  useEstiloMapa,
+  useGuardarEstiloMapa,
   useGuardarPoligonoSector,
   useOrganizacion,
   useRemoveLogo,

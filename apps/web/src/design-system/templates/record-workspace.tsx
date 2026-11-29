@@ -82,8 +82,22 @@ export function RecordWorkspace({
             : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(17rem,0.75fr)]'
         }
       >
-        <div className="order-2 min-w-0 lg:order-1">{list}</div>
-        <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-2">
+        <div
+          className={
+            below
+              ? 'order-2 min-w-0 lg:order-none lg:col-start-1 lg:row-start-1 lg:max-h-44 lg:overflow-y-auto'
+              : 'order-2 min-w-0 lg:order-1'
+          }
+        >
+          {list}
+        </div>
+        <div
+          className={
+            below
+              ? 'order-1 flex min-w-0 flex-col gap-4 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1'
+              : 'order-1 flex min-w-0 flex-col gap-4 lg:order-2'
+          }
+        >
           <section className={afterForm ? 'min-w-0' : 'min-w-0 lg:sticky lg:top-0'}>
             <div className="mb-2 space-y-0.5">
               <h3 className="font-[family-name:var(--font-display)] text-base font-semibold text-foreground">
@@ -95,8 +109,10 @@ export function RecordWorkspace({
           </section>
           {afterForm}
         </div>
+        {below ? (
+          <div className="order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2">{below}</div>
+        ) : null}
       </div>
-      {below ? <div className="mt-4">{below}</div> : null}
     </div>
   )
 
