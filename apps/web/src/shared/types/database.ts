@@ -1551,6 +1551,16 @@ export type Database = {
         Args: Record<string, never>
         Returns: Json
       }
+      crear_usuario_sistema: {
+        Args: {
+          p_nombre: string
+          p_email: string
+          p_password: string
+          p_rol_id: string
+          p_sector_id: string | null
+        }
+        Returns: Json
+      }
       actualizar_usuario_sistema: {
         Args: {
           p_user_id: string

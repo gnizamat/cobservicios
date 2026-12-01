@@ -1,4 +1,4 @@
-import { createClient, type PostgrestError } from '@supabase/supabase-js'
+import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from '@/shared/lib/supabase'
 import type { Json } from '@/shared/types/database'
 
@@ -99,42 +99,14 @@ export async function actualizarUsuarioSistema(input: {
 }
 
 export async function crearUsuarioSistema(input: NuevoUsuarioSistema) {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-  if (!url || !anonKey) {
-    throw new Error('Falta la configuración local de Supabase.')
-  }
-
-  const registro = createClient(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  const { error } = await supabase.rpc('crear_usuario_sistema', {
+    p_nombre: input.nombre.trim(),
+    p_email: input.email.trim(),
+    p_password: input.password,
+    p_rol_id: input.rolId,
+    p_sector_id: input.sectorId,
   })
-  const { data, error } = await registro.auth.signUp({
-    email: input.email.trim(),
-    password: input.password,
-    options: {
-      data: {
-        nombre: input.nombre.trim(),
-        rol: input.rolCodigo,
-      },
-    },
-  })
-  if (error) {
-    if (/already registered/i.test(error.message)) {
-      throw new Error('Ese correo ya tiene una cuenta.')
-    }
-    throw new Error(error.message)
-  }
-  if (!data.user) {
-    throw new Error('No se pudo crear el usuario.')
-  }
-
-  await actualizarUsuarioSistema({
-    id: data.user.id,
-    nombre: input.nombre,
-    rolId: input.rolId,
-    activo: true,
-    sectorId: input.sectorId,
-  })
+  if (error) throw asSistemaError(error)
 }
 
 export async function getMarcaNombre(): Promise<string> {
