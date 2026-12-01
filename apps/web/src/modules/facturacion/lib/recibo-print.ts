@@ -1,6 +1,6 @@
 import { reciboCss } from '@/modules/facturacion/lib/recibo-document'
 
-export function imprimirRecibo(title: string, bodyHtml: string) {
+export function imprimirRecibo(title: string, bodyHtml: string, espera = 200) {
   const iframe = document.createElement('iframe')
   iframe.setAttribute('aria-hidden', 'true')
   iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'
@@ -21,5 +21,5 @@ export function imprimirRecibo(title: string, bodyHtml: string) {
   window.setTimeout(() => {
     win.focus()
     win.print()
-  }, 200)
+  }, espera)
 }

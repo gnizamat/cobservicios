@@ -6,8 +6,9 @@
   listTarifasFacturacion,
   listTerritorioFacturacion,
   getRecibo,
+  listRecibosPeriodo,
 } from './facturacion-api'
-export type { FiltroFacturacion } from './facturacion-api'
+export type { FiltroFacturacion, FiltroRecibosPeriodo } from './facturacion-api'
 export {
   useDeudasAFacturar,
   useEliminarFacturacion,

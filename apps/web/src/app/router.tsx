@@ -20,7 +20,7 @@ import {
   VolumenSinLecturaPage,
 } from '@/modules/lecturas'
 import { ModulePlaceholderPage, flattenNavItems, mainNav } from '@/modules/navegacion'
-import { CobranzasReportePage, DeudasReportePage } from '@/modules/reportes'
+import { CobranzasReportePage, DeudasReportePage, FacturacionesReportePage, LecturasReportePage } from '@/modules/reportes'
 import {
   MapaPrediosPage,
   PredioCreatePage,
@@ -66,6 +66,8 @@ const implementedExact = new Set([
   '/padron/asambleas',
   '/padron/asambleas/asistencia',
   '/reportes/deudas',
+  '/reportes/facturaciones',
+  '/reportes/lecturas',
   '/reportes/cobranzas',
 ])
 
@@ -121,6 +123,8 @@ export function AppRouter() {
         <Route path="/cobranza/pagos" element={<PagosListadoPage />} />
 
         <Route path="/reportes/deudas" element={<DeudasReportePage />} />
+        <Route path="/reportes/facturaciones" element={<FacturacionesReportePage />} />
+        <Route path="/reportes/lecturas" element={<LecturasReportePage />} />
         <Route path="/reportes/cobranzas" element={<CobranzasReportePage />} />
 
         <Route path="/padron/asambleas" element={<AsambleasSectionPage />} />

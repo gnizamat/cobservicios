@@ -20,8 +20,14 @@ const moneyFormatter = new Intl.NumberFormat('es-PE', {
   maximumFractionDigits: 2,
 })
 
+const MESES_CORTOS = ['', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
 export function mesLabel(mes: number | string) {
   return MESES.find((item) => item.value === String(mes))?.label ?? String(mes)
+}
+
+export function mesCorto(mes: number | string) {
+  return MESES_CORTOS[Number(mes)] ?? String(mes)
 }
 
 export function formatMoney(value: number | string) {

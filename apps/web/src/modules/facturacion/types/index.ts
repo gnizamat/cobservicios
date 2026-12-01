@@ -53,6 +53,12 @@ export interface ReciboLinea {
   volumen: number
 }
 
+export interface ConsumoMes {
+  anio: number
+  mes: number
+  volumen: number
+}
+
 export interface ReciboFactura {
   id: string
   numero: string
@@ -76,5 +82,6 @@ export interface ReciboFactura {
   lecturaAnterior: number | null
   lecturaActual: number | null
   diferencia: number | null
+  consumos: ConsumoMes[]
   lineas: ReciboLinea[]
 }
