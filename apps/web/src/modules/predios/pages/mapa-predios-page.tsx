@@ -58,19 +58,22 @@ export function MapaPrediosPage() {
   const [modoUbicar, setModoUbicar] = useState(false)
 
   const filas = predios.data ?? SIN_PREDIOS
+  const centros = (sectores.data ?? []).filter((sector) => sector.activo)
+  const centroFijo = centros.length === 1 ? centros[0].id : null
+  const sectorElegido = centroFijo ?? sectorId
   const visibles = useMemo(() => {
     const texto = normalizar(busqueda)
     return filas.filter((predio) => {
-      if (sectorId !== 'all' && predio.sectorId !== sectorId) return false
+      if (sectorElegido !== 'all' && predio.sectorId !== sectorElegido) return false
       if (calleId !== 'all' && predio.calleId !== calleId) return false
       if (!texto) return true
       return [predio.nombre, predio.numero, predio.calle, predio.sector, predio.usuario, predio.documento]
         .some((parte) => normalizar(parte).includes(texto))
     })
-  }, [busqueda, calleId, filas, sectorId])
+  }, [busqueda, calleId, filas, sectorElegido])
 
   const calles = useMemo(() => {
-    const base = sectorId === 'all' ? filas : filas.filter((predio) => predio.sectorId === sectorId)
+    const base = sectorElegido === 'all' ? filas : filas.filter((predio) => predio.sectorId === sectorElegido)
     const grupos = new Map<string, { id: string; nombre: string; total: number }>()
     for (const predio of base) {
       if (!predio.calleId) continue
@@ -79,7 +82,7 @@ export function MapaPrediosPage() {
       grupos.set(predio.calleId, actual)
     }
     return [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  }, [filas, sectorId])
+  }, [filas, sectorElegido])
 
   const porCalle = useMemo(() => {
     const grupos = new Map<string, PredioMapa[]>()
@@ -139,14 +142,13 @@ export function MapaPrediosPage() {
             Centro poblado
             <Select
               aria-label="Centro poblado"
-              value={sectorId}
+              value={sectorElegido}
               onChange={(event) => cambiarSector(event.target.value)}
+              disabled={centroFijo != null}
               className="h-8 text-sm text-foreground"
             >
-              <option value="all">Todos los centros poblados</option>
-              {(sectores.data ?? [])
-                .filter((sector) => sector.activo)
-                .map((sector) => (
+              {centroFijo == null ? <option value="all">Todos los centros poblados</option> : null}
+              {centros.map((sector) => (
                 <option key={sector.id} value={sector.id}>
                   {sector.nombre}
                 </option>

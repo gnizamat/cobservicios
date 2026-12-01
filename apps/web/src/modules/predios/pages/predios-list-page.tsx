@@ -44,20 +44,24 @@ export function PrediosListPage() {
     [catalogs?.tipos],
   )
 
+  const sectoresCatalogo = catalogs?.sectores
+  const centroFijo = sectoresCatalogo?.length === 1 ? sectoresCatalogo[0].id : null
+  const sectorElegido = centroFijo ?? sectorId
+
   const sectorOptions = useMemo(
     () => [
-      { value: 'all', label: 'Todos los centros poblados' },
-      ...(catalogs?.sectores ?? []).map((sector) => ({
+      ...(centroFijo ? [] : [{ value: 'all', label: 'Todos los centros poblados' }]),
+      ...(sectoresCatalogo ?? []).map((sector) => ({
         value: sector.id,
         label: sector.nombre,
       })),
     ],
-    [catalogs?.sectores],
+    [centroFijo, sectoresCatalogo],
   )
 
   const calleOptions = useMemo(() => {
     const calles = (catalogs?.calles ?? []).filter(
-      (calle) => sectorId === 'all' || calle.sector_id === sectorId,
+      (calle) => sectorElegido === 'all' || calle.sector_id === sectorElegido,
     )
     return [
       { value: 'all', label: 'Todas las calles' },
@@ -66,15 +70,15 @@ export function PrediosListPage() {
         label: calle.nombre,
       })),
     ]
-  }, [catalogs?.calles, sectorId])
+  }, [catalogs?.calles, sectorElegido])
 
   useEffect(() => {
     setPage(1)
   }, [search])
 
   const query = useMemo(
-    () => ({ search, estado, tipoPredioId, sectorId, calleId, page, pageSize }),
-    [search, estado, tipoPredioId, sectorId, calleId, page, pageSize],
+    () => ({ search, estado, tipoPredioId, sectorId: sectorElegido, calleId, page, pageSize }),
+    [search, estado, tipoPredioId, sectorElegido, calleId, page, pageSize],
   )
 
   const { data, isLoading, isError, error, isFetching } = usePredios(query)
@@ -85,7 +89,7 @@ export function PrediosListPage() {
     Boolean(searchInput.trim()) ||
     estado !== 'all' ||
     tipoPredioId !== 'all' ||
-    sectorId !== 'all' ||
+    sectorElegido !== 'all' ||
     calleId !== 'all'
 
   const resetFilters = () => {
@@ -142,7 +146,7 @@ export function PrediosListPage() {
             />
             <FilterSelect
               label="Centro poblado"
-              value={sectorId}
+              value={sectorElegido}
               options={sectorOptions}
               onChange={(value) => {
                 setSectorId(value)
