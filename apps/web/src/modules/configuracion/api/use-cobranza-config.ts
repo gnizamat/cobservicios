@@ -16,6 +16,7 @@ import {
   type DocumentoInput,
   type InteresInput,
 } from '@/modules/configuracion/api/cobranza-config-api'
+import { getQrPago, removeQrPago, uploadQrPago } from '@/modules/configuracion/api/qr-pago-api'
 import { organizacionQueryKeys } from '@/modules/configuracion/api/query-keys'
 
 export function useConceptosMulta() {
@@ -80,6 +81,33 @@ export function useSaveCajaConfig() {
       client.invalidateQueries({ queryKey: organizacionQueryKeys.cajas })
       client.invalidateQueries({ queryKey: ['cobranza', 'cajas'] })
     },
+  })
+}
+
+export function useQrPago() {
+  return useQuery({
+    queryKey: organizacionQueryKeys.qrPago,
+    queryFn: getQrPago,
+  })
+}
+
+function useQrPagoMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () => client.invalidateQueries({ queryKey: organizacionQueryKeys.qrPago }),
+  })
+}
+
+export function useUploadQrPago() {
+  return useQrPagoMutation(uploadQrPago)
+}
+
+export function useRemoveQrPago() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: removeQrPago,
+    onSuccess: () => client.invalidateQueries({ queryKey: organizacionQueryKeys.qrPago }),
   })
 }
 

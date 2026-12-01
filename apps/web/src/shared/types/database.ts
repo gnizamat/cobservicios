@@ -1222,6 +1222,22 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['cfg_mapa']['Insert']>
         Relationships: []
       }
+      cfg_qr_pago: {
+        Row: {
+          id: boolean
+          qr_path: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          qr_path?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['cfg_qr_pago']['Insert']>
+        Relationships: []
+      }
       sys_roles: {
         Row: {
           id: string

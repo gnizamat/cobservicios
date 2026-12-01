@@ -427,38 +427,49 @@ function GeneradasTable({
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card shadow-[var(--shadow-sm)]">
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-[13px]">
+      <div className="overflow-x-hidden">
+        <table className="w-full table-fixed text-xs whitespace-nowrap">
+          <colgroup>
+            <col className="w-[6.25rem]" />
+            <col className="w-[9.25rem]" />
+            <col className="w-[4.25rem]" />
+            <col />
+            <col className="w-[3.75rem]" />
+            <col className="w-[4rem]" />
+            <col className="w-[5rem]" />
+            <col className="w-[12rem]" />
+          </colgroup>
           <thead className="bg-secondary/50 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
             <tr>
-              <th className="px-2.5 py-2 font-semibold">Número</th>
-              <th className="px-2.5 py-2 font-semibold">Caja</th>
-              <th className="px-2.5 py-2 font-semibold">Predio</th>
-              <th className="px-2.5 py-2 font-semibold">Usuario</th>
-              <th className="px-2.5 py-2 font-semibold">Calle</th>
-              <th className="px-2.5 py-2 text-right font-semibold">Deudas</th>
-              <th className="px-2.5 py-2 text-right font-semibold">Monto</th>
-              <th className="px-2.5 py-2 font-semibold">Fecha</th>
-              <th className="px-2.5 py-2 font-semibold">Acciones</th>
+              <th className="px-2 py-2 font-semibold">Número</th>
+              <th className="px-2 py-2 font-semibold">Caja</th>
+              <th className="px-2 py-2 font-semibold">Predio</th>
+              <th className="px-2 py-2 font-semibold">Usuario</th>
+              <th className="px-2 py-2 text-right font-semibold">Deudas</th>
+              <th className="px-2 py-2 text-right font-semibold">Monto</th>
+              <th className="px-2 py-2 font-semibold">Fecha</th>
+              <th className="px-2 py-2 font-semibold">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-border">
-                <td className="px-2.5 py-1.5 font-medium">{row.numero}</td>
-                <td className="px-2.5 py-1.5">{row.caja || '—'}</td>
-                <td className="px-2.5 py-1.5">{predioFacturaLabel(row.predio, row.numero_predio)}</td>
-                <td className="px-2.5 py-1.5">{row.usuario}</td>
-                <td className="px-2.5 py-1.5 text-muted-foreground">{row.calle || '—'}</td>
-                <td className="px-2.5 py-1.5 text-right">{row.deudas}</td>
-                <td className="px-2.5 py-1.5 text-right">{formatMoney(row.monto)}</td>
-                <td className="px-2.5 py-1.5">{row.fecha}</td>
-                <td className="px-2.5 py-1.5">
-                  <span className="flex flex-wrap gap-1">
+                <td className="px-2 py-1.5 font-medium">{row.numero}</td>
+                <td className="px-2 py-1.5">{row.caja || '—'}</td>
+                <td className="px-2 py-1.5">{predioFacturaLabel(row.predio, row.numero_predio)}</td>
+                <td className="truncate px-2 py-1.5" title={row.usuario}>
+                  {row.usuario}
+                </td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{row.deudas}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{formatMoney(row.monto)}</td>
+                <td className="px-2 py-1.5 tabular-nums">{row.fecha}</td>
+                <td className="px-2 py-1.5">
+                  <span className="flex flex-nowrap gap-1">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
+                      className="h-7 gap-1 px-2"
                       aria-label={`Imprimir recibo de ${row.numero}`}
                       onClick={() => onImprimir(row.id)}
                     >
@@ -469,7 +480,7 @@ function GeneradasTable({
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="text-destructive"
+                      className="h-7 gap-1 px-2 text-destructive"
                       disabled={row.tienePagos}
                       aria-label={
                         row.tienePagos

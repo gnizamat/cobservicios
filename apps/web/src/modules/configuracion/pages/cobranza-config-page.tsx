@@ -5,6 +5,7 @@ import {
   FileText,
   Landmark,
   Percent,
+  QrCode,
   Receipt,
   Tags,
   Wallet,
@@ -20,6 +21,7 @@ import {
   DocumentosPanel,
   InteresesPanel,
 } from '@/modules/configuracion/components/cobranza-catalogos'
+import { QrPagoPanel } from '@/modules/configuracion/components/qr-pago-panel'
 import { cn } from '@/shared/lib/utils'
 
 const secciones = [
@@ -31,6 +33,7 @@ const secciones = [
   { id: 'bancos', label: 'Bancos', icon: Landmark },
   { id: 'cajas', label: 'Cajas', icon: Wallet },
   { id: 'documentos', label: 'Documentos', icon: FileText },
+  { id: 'qr', label: 'QR Yape / Plin', icon: QrCode },
 ] as const
 
 type SeccionId = (typeof secciones)[number]['id']
@@ -57,7 +60,7 @@ export function CobranzaConfigPage() {
           Configuración de cobranza
         </h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Años y tipos de tarifa, costos, conceptos de multa, intereses, bancos, cajas y documentos.
+          Años y tipos de tarifa, costos, conceptos de multa, intereses, bancos, cajas, documentos y el QR de Yape o Plin.
         </p>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
@@ -114,6 +117,7 @@ function Seccion({ seccion }: { seccion: SeccionId }) {
       {seccion === 'bancos' ? <BancosPanel /> : null}
       {seccion === 'cajas' ? <CajasPanel /> : null}
       {seccion === 'documentos' ? <DocumentosPanel /> : null}
+      {seccion === 'qr' ? <QrPagoPanel /> : null}
     </section>
   )
 }
