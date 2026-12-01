@@ -7,9 +7,10 @@ import type { ReciboFactura } from '@/modules/facturacion/types'
 
 const BLUE: [number, number, number] = [29, 79, 156]
 const RED: [number, number, number] = [197, 22, 22]
-const LEFT = 5
-const WIDTH = 138
-const RIGHT = LEFT + WIDTH
+const INK: [number, number, number] = [26, 26, 26]
+const MARGIN = 6
+const CONTENT_W = 136
+const RIGHT = MARGIN + CONTENT_W
 
 function rgb(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16)
@@ -21,49 +22,140 @@ function amount(value: number | null) {
   return formatAmount(value)
 }
 
-function band(doc: jsPDF, text: string, y: number, x = LEFT, width = WIDTH) {
+function fitText(doc: jsPDF, text: string, maxWidth: number) {
+  const value = text.trim() || '—'
+  if (maxWidth <= 2 || doc.getTextWidth(value) <= maxWidth) return value
+  let end = value.length
+  while (end > 1 && doc.getTextWidth(`${value.slice(0, end)}…`) > maxWidth) end -= 1
+  return `${value.slice(0, end)}…`
+}
+
+function band(doc: jsPDF, text: string, y: number, x = MARGIN, width = CONTENT_W) {
   doc.setFillColor(...BLUE)
-  doc.rect(x, y, width, 4.2, 'F')
+  doc.rect(x, y, width, 5.4, 'F')
   doc.setTextColor(255)
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.text(text, x + 1.4, y + 2.9)
-  doc.setTextColor(20)
+  doc.setFontSize(8)
+  doc.text(fitText(doc, text, width - 3), x + 1.6, y + 3.7)
+  doc.setTextColor(...INK)
   return y + 5.4
 }
 
+function drawDatos(doc: jsPDF, recibo: ReciboFactura, y: number) {
+  const predio = [recibo.predio, recibo.numeroPredio].filter(Boolean).join(' ')
+  const filas: Array<[string, string, string, string]> = [
+    ['CODIGO:', recibo.codigo, 'CP:', recibo.sector],
+    ['USUARIO:', recibo.usuario, 'DOCUMENTO:', recibo.documento],
+    ['PREDIO:', predio, 'N° CASA:', recibo.numeroPredio],
+    ['MANZANA:', recibo.manzana, 'LOTE:', recibo.lote],
+  ]
+  const colW = CONTENT_W / 2
+  const alto = 4.8 * filas.length + 1.2
+  doc.setDrawColor(210)
+  doc.rect(MARGIN, y, CONTENT_W, alto)
+  filas.forEach((fila, index) => {
+    const lineY = y + 4.2 + index * 4.8
+    ;[0, 1].forEach((side) => {
+      const x = MARGIN + side * colW + 1.6
+      const label = fila[side * 2]
+      const value = fila[side * 2 + 1]
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.text(label, x, lineY)
+      const usado = doc.getTextWidth(label) + 1.4
+      doc.setFont('helvetica', 'normal')
+      doc.text(fitText(doc, value || '—', colW - usado - 3), x + usado, lineY)
+    })
+  })
+  return y + alto
+}
+
+function drawPanels(doc: jsPDF, recibo: ReciboFactura, y: number) {
+  const gap = 2
+  const panelW = (CONTENT_W - gap) / 2
+  const rightX = MARGIN + panelW + gap
+  const leftLines = [
+    ...recibo.lineas.map((linea) => [`Costo servicio S/: ${linea.servicio}`, formatAmount(linea.costo)] as const),
+    ['Lectura actual', amount(recibo.lecturaActual) || '—'] as const,
+  ]
+  const rightLines = [
+    ['Volumen (m³)', formatAmount(recibo.volumen)] as const,
+    ...recibo.lineas.map((linea) => [`Monto fact. S/: ${linea.servicio}`, formatAmount(linea.monto)] as const),
+    ['Redondeo (S/)', '0.00'] as const,
+  ]
+  const rows = Math.max(leftLines.length, rightLines.length, 1)
+  const body = 2.2 + rows * 4.6 + 6
+  const bottom = y + 5.4 + body
+
+  band(doc, 'DATOS DE SUMINISTRO Y CONSUMO', y, MARGIN, panelW)
+  band(doc, 'IMPORTES FACTURADOS', y, rightX, panelW)
+
+  function lines(items: ReadonlyArray<readonly [string, string]>, x: number, boldLast = false) {
+    let cursor = y + 9.2
+    items.forEach((item, index) => {
+      const bold = boldLast && index === items.length - 1
+      doc.setFont('helvetica', bold ? 'bold' : 'normal')
+      doc.setFontSize(8)
+      const valueWidth = doc.getTextWidth(item[1]) + 1.2
+      doc.text(fitText(doc, item[0], panelW - valueWidth - 3.2), x + 1.6, cursor)
+      doc.text(item[1], x + panelW - 1.6, cursor, { align: 'right' })
+      cursor += 4.6
+    })
+    return cursor
+  }
+
+  lines(leftLines, MARGIN)
+  const afterRight = lines(rightLines, rightX)
+  doc.setDrawColor(20)
+  doc.setLineWidth(0.2)
+  doc.line(rightX + 1.6, afterRight - 1.2, rightX + panelW - 1.6, afterRight - 1.2)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(8)
+  doc.text('Total facturado mes (S/)', rightX + 1.6, afterRight + 2.2)
+  doc.text(formatAmount(recibo.monto), rightX + panelW - 1.6, afterRight + 2.2, { align: 'right' })
+
+  doc.setDrawColor(190)
+  doc.setLineWidth(0.15)
+  doc.rect(MARGIN, y, panelW, bottom - y)
+  doc.rect(rightX, y, panelW, bottom - y)
+  return bottom + 2
+}
+
 function drawConsumo(doc: jsPDF, recibo: ReciboFactura, y: number) {
-  const alto = 28
-  doc.setDrawColor(180)
-  doc.rect(LEFT, y, WIDTH, alto)
+  const plotTop = y + 5.4
+  const plotH = 30
+  const base = plotTop + 22
   doc.setFillColor(...BLUE)
-  doc.rect(LEFT, y, WIDTH, 4.2, 'F')
+  doc.rect(MARGIN, y, CONTENT_W, 5.4, 'F')
   doc.setTextColor(255)
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.text('CONSUMO ÚLTIMOS 6 MESES (m³)', LEFT + 1.4, y + 2.9)
+  doc.setFontSize(8)
+  doc.text('CONSUMO ÚLTIMOS 6 MESES (m³)', MARGIN + 1.6, y + 3.7)
 
   const consumos = recibo.consumos
   const maximo = Math.max(...consumos.map((item) => item.volumen), 0)
   const escala = maximo > 0 ? maximo : 1
-  const base = y + 22
-  const techo = y + 8
-  const slot = (WIDTH - 8) / Math.max(consumos.length, 1)
-  doc.setTextColor(20)
+  const slot = (CONTENT_W - 8) / Math.max(consumos.length, 1)
+  doc.setTextColor(...INK)
   consumos.forEach((item, index) => {
-    const barra = (item.volumen / escala) * (base - techo - 1.5)
-    const x = LEFT + 4 + index * slot
-    const ancho = Math.max(slot - 6, 4)
+    const barra = (item.volumen / escala) * 16
+    const ancho = Math.min(slot - 5, 12)
+    const x = MARGIN + 6 + index * slot
     doc.setFillColor(...rgb(COLORES_CONSUMO[index % COLORES_CONSUMO.length]))
     if (barra > 0) doc.rect(x, base - barra, ancho, barra, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.5)
+    doc.text(formatAmount(item.volumen), x + ancho / 2, base - Math.max(barra, 3.6) - 1.2, { align: 'center' })
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(5.5)
-    doc.text(formatAmount(item.volumen), x + ancho / 2, base - barra - 0.8, { align: 'center' })
-    doc.text(mesCorto(item.mes), x + ancho / 2, base + 2.6, { align: 'center' })
+    doc.setFontSize(8)
+    doc.text(mesCorto(item.mes), x + ancho / 2, base + 4.2, { align: 'center' })
   })
+  doc.setDrawColor(180)
+  doc.setLineWidth(0.2)
+  doc.line(MARGIN + 4, base, RIGHT - 4, base)
 
   const columnas = ['Lectura anterior', 'Última lectura', 'Año', 'Mes', 'Dif. lectura (m³)']
-  const anchos = [30, 28, 16, 34, 30]
+  const anchos = [34, 30, 16, 28, 28]
   const valores = [
     amount(recibo.lecturaAnterior),
     amount(recibo.lecturaActual),
@@ -71,31 +163,39 @@ function drawConsumo(doc: jsPDF, recibo: ReciboFactura, y: number) {
     recibo.lecturaActual == null ? '' : mesLabel(recibo.mes),
     amount(recibo.diferencia),
   ]
-  let x = LEFT
-  const fila = y + alto
-  doc.setDrawColor(180)
-  doc.setFontSize(6)
+  let x = MARGIN
+  const fila = plotTop + plotH
+  doc.setFontSize(7.5)
   columnas.forEach((columna, index) => {
     doc.setFillColor(243, 243, 243)
-    doc.rect(x, fila, anchos[index], 4, 'FD')
+    doc.setDrawColor(190)
+    doc.rect(x, fila, anchos[index], 6, 'FD')
     doc.setFont('helvetica', 'bold')
-    doc.text(columna, x + anchos[index] / 2, fila + 2.7, { align: 'center' })
+    doc.text(fitText(doc, columna, anchos[index] - 1.4), x + anchos[index] / 2, fila + 4, { align: 'center' })
     doc.setFillColor(255, 255, 255)
-    doc.rect(x, fila + 4, anchos[index], 4, 'FD')
+    doc.rect(x, fila + 6, anchos[index], 6, 'FD')
     doc.setFont('helvetica', 'normal')
-    doc.text(valores[index], x + anchos[index] / 2, fila + 6.7, { align: 'center' })
+    doc.setFontSize(8)
+    doc.text(fitText(doc, valores[index] || '—', anchos[index] - 1.4), x + anchos[index] / 2, fila + 10, {
+      align: 'center',
+    })
+    doc.setFontSize(7.5)
     x += anchos[index]
   })
-  return fila + 10
+  doc.setDrawColor(190)
+  doc.rect(MARGIN, y, CONTENT_W, fila + 12 - y)
+  return fila + 14
 }
 
-function drawBarcode(doc: jsPDF, value: string, x: number, y: number) {
+function drawBarcode(doc: jsPDF, value: string, x: number, y: number, maxWidth: number) {
   const bars = code39Bars(value)
+  const units = bars.reduce((sum, bar) => sum + bar.width, 0)
+  const scale = Math.min(0.28, maxWidth / Math.max(units, 1))
   doc.setFillColor(20, 20, 20)
   let cursor = x
   for (const bar of bars) {
-    const width = bar.width * 0.22
-    if (bar.black) doc.rect(cursor, y, width, 10, 'F')
+    const width = bar.width * scale
+    if (bar.black) doc.rect(cursor, y, width, 8, 'F')
     cursor += width
   }
 }
@@ -103,127 +203,87 @@ function drawBarcode(doc: jsPDF, value: string, x: number, y: number) {
 export function downloadReciboPdf(recibo: ReciboFactura) {
   const doc = new jsPDF({ unit: 'mm', format: 'a5' })
   const periodo = `${mesLabel(recibo.mes)} ${recibo.anio}`
-  const predio = [recibo.predio, recibo.numeroPredio].filter(Boolean).join(' ')
-  const centro = LEFT + WIDTH / 2
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.text(EMISOR_RECIBO.titulo, centro, 8, { align: 'center' })
-  doc.setFontSize(7)
-  doc.text(EMISOR_RECIBO.lugar, centro, 11.2, { align: 'center' })
+  const centro = MARGIN + CONTENT_W / 2
 
-  doc.setDrawColor(20)
-  doc.roundedRect(LEFT, 13.5, 74, 14, 1.2, 1.2)
-  doc.setFontSize(7.5)
-  doc.text(`PERIODO:  ${periodo}`, LEFT + 2, 17.2)
-  doc.text(`RECIBO N°:  ${recibo.numero}`, LEFT + 2, 20.6)
-  doc.setFontSize(7)
-  doc.text(recibo.calle.toUpperCase(), LEFT + 2, 24.2)
+  doc.setTextColor(...INK)
+  doc.setFont('helvetica', 'bold')
   doc.setFontSize(9)
-  doc.text('RECIBO DE FACTURACION', LEFT + 106, 18.4, { align: 'center' })
+  doc.text(EMISOR_RECIBO.titulo, centro, 9, { align: 'center' })
   doc.setFontSize(8)
-  doc.text('SERVICIO AGUA', LEFT + 106, 22.4, { align: 'center' })
+  doc.text(EMISOR_RECIBO.lugar, centro, 13, { align: 'center' })
 
-  let y = band(doc, 'DATOS DEL USUARIO Y PREDIO', 29)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7)
-  const datos: Array<[string, string, string, string]> = [
-    ['CODIGO:', recibo.codigo, 'CP:', recibo.sector],
-    ['USUARIO:', recibo.usuario, 'DOCUMENTO:', recibo.documento],
-    ['PREDIO:', predio, 'N° CASA:', recibo.numeroPredio],
-    ['MANZANA:', recibo.manzana, 'LOTE:', recibo.lote],
-  ]
-  for (const [leftLabel, leftValue, rightLabel, rightValue] of datos) {
-    doc.setFont('helvetica', 'bold')
-    doc.text(leftLabel, LEFT + 1.4, y)
-    doc.text(rightLabel, LEFT + 72, y)
-    doc.setFont('helvetica', 'normal')
-    doc.text(leftValue || '—', LEFT + 16, y)
-    doc.text(rightValue || '—', LEFT + 92, y)
-    y += 3.4
-  }
+  doc.setDrawColor(26)
+  doc.setLineWidth(0.3)
+  doc.roundedRect(MARGIN, 16, 78, 18, 1.2, 1.2)
+  doc.setFontSize(8.5)
+  doc.text(`PERIODO:  ${periodo}`, MARGIN + 2.4, 21)
+  doc.text(`RECIBO N°:  ${recibo.numero}`, MARGIN + 2.4, 25.4)
+  doc.setFontSize(8)
+  doc.text(fitText(doc, recibo.calle.toUpperCase(), 73), MARGIN + 2.4, 30)
+  const tituloX = MARGIN + 80 + (CONTENT_W - 80) / 2
+  doc.setFontSize(11)
+  doc.text('RECIBO DE', tituloX, 22.2, { align: 'center' })
+  doc.text('FACTURACION', tituloX, 27, { align: 'center' })
+  doc.setFontSize(9)
+  doc.text('SERVICIO AGUA', tituloX, 31.4, { align: 'center' })
 
-  y += 0.6
-  const panelTop = y
-  const panelWidth = WIDTH / 2 - 1
-  band(doc, 'DATOS DE SUMINISTRO Y CONSUMO', y, LEFT, panelWidth)
-  let left = y + 6
-  doc.setFontSize(6.5)
-  for (const linea of recibo.lineas) {
-    doc.text(`Costo servicio S/: ${linea.servicio}`, LEFT + 1.4, left)
-    doc.text(formatAmount(linea.costo), LEFT + panelWidth - 1.4, left, { align: 'right' })
-    left += 3.2
-  }
-  doc.text('Lectura actual', LEFT + 1.4, left)
-  doc.text(amount(recibo.lecturaActual), LEFT + panelWidth - 1.4, left, { align: 'right' })
+  let y = band(doc, 'DATOS DEL USUARIO Y PREDIO', 37)
+  y = drawDatos(doc, recibo, y) + 2.2
+  y = drawPanels(doc, recibo, y) + 1.6
+  y = drawConsumo(doc, recibo, y)
 
-  const rightX = LEFT + panelWidth + 2
-  doc.setFillColor(...BLUE)
-  doc.rect(rightX, panelTop, panelWidth, 4.2, 'F')
-  doc.setTextColor(255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7)
-  doc.text('IMPORTES FACTURADOS', rightX + 1.4, panelTop + 2.9)
-  doc.setTextColor(20)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(6.5)
-  let right = panelTop + 6.4
-  doc.text('Volumen (m³)', rightX + 1.4, right)
-  doc.text(formatAmount(recibo.volumen), RIGHT - 1.4, right, { align: 'right' })
-  right += 3.2
-  for (const linea of recibo.lineas) {
-    doc.text(`Monto fact. S/: ${linea.servicio}`, rightX + 1.4, right)
-    doc.text(formatAmount(linea.monto), RIGHT - 1.4, right, { align: 'right' })
-    right += 3.2
-  }
-  doc.text('Redondeo (S/)', rightX + 1.4, right)
-  doc.text('0.00', RIGHT - 1.4, right, { align: 'right' })
-  right += 3.4
-  doc.setFont('helvetica', 'bold')
-  doc.text('Total facturado mes (S/)', rightX + 1.4, right)
-  doc.text(formatAmount(recibo.monto), RIGHT - 1.4, right, { align: 'right' })
-
-  y = drawConsumo(doc, recibo, Math.max(left, right) + 2.5)
   doc.setTextColor(...RED)
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9)
-  doc.text(`SALDO ANTERIOR S/:  ${formatAmount(recibo.saldoAnterior)}`, LEFT, y)
-  y += 4.2
-  doc.setFontSize(6.5)
-  const aviso = doc.splitTextToSize(AVISO_RECIBO, WIDTH - 4)
+  doc.setFontSize(11)
+  doc.text(`SALDO ANTERIOR S/:  ${formatAmount(recibo.saldoAnterior)}`, MARGIN, y + 1)
+  y += 5.4
+  doc.setFontSize(8)
+  const aviso = doc.splitTextToSize(AVISO_RECIBO, CONTENT_W - 4)
   doc.text(aviso, centro, y, { align: 'center' })
-  y += aviso.length * 2.6 + 1.6
-  doc.setTextColor(20)
-  doc.setFontSize(6.5)
-  doc.text(`FECHA DE EMISION: ${formatDate(recibo.fecha)}`, LEFT, y)
+  y += aviso.length * 3.5 + 1.4
+  doc.setTextColor(...INK)
+  doc.setFontSize(8)
+  doc.text(`FECHA DE EMISION: ${formatDate(recibo.fecha)}`, MARGIN, y)
   doc.text(`FECHA DE VENCIMIENTO: ${formatDate(recibo.vencimiento)}`, RIGHT, y, { align: 'right' })
-  y += 2
+  y += 2.2
   doc.setDrawColor(120)
   doc.setLineDashPattern([0.8, 0.8], 0)
-  doc.line(LEFT, y, RIGHT, y)
+  doc.line(MARGIN, y, RIGHT, y)
   doc.setLineDashPattern([], 0)
   y += 2.4
 
-  doc.setDrawColor(20)
-  doc.rect(LEFT, y, WIDTH, 26)
+  const stubH = 32
+  doc.setDrawColor(26)
+  doc.setLineWidth(0.3)
+  doc.rect(MARGIN, y, CONTENT_W, stubH)
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(6.5)
-  doc.text(`USUARIO: ${recibo.usuario}`, LEFT + 1.6, y + 4)
-  doc.text(`DOCUMENTO: ${recibo.documento || '—'}`, LEFT + 1.6, y + 7.4)
-  doc.text(recibo.calle.toUpperCase(), LEFT + 1.6, y + 10.8)
-  doc.text(`MANZANA: ${recibo.manzana || '—'}    LOTE: ${recibo.lote || '—'}`, LEFT + 1.6, y + 14.2)
-  drawBarcode(doc, recibo.numero, LEFT + 1.6, y + 16)
+  doc.setFontSize(8)
+  const stubTextW = 72
+  doc.text(fitText(doc, `USUARIO: ${recibo.usuario}`, stubTextW), MARGIN + 2, y + 5)
+  doc.text(fitText(doc, `DOCUMENTO: ${recibo.documento || '—'}`, stubTextW), MARGIN + 2, y + 9.4)
+  doc.text(fitText(doc, recibo.calle.toUpperCase(), stubTextW), MARGIN + 2, y + 13.8)
+  doc.text(`MANZANA: ${recibo.manzana || '—'}    LOTE: ${recibo.lote || '—'}`, MARGIN + 2, y + 18.2)
+  drawBarcode(doc, recibo.numero, MARGIN + 2, y + 20.4, 70)
 
-  const pagarX = LEFT + 76
-  doc.rect(pagarX, y + 2, 60, 22)
-  doc.text('RECIBO N°', pagarX + 1.6, y + 6)
-  doc.text(recibo.numero, RIGHT - 3, y + 6, { align: 'right' })
-  doc.text('PERIODO', pagarX + 1.6, y + 10)
-  doc.text(periodo, RIGHT - 3, y + 10, { align: 'right' })
-  doc.text('TOTAL DEL MES S/', pagarX + 1.6, y + 14)
-  doc.text(formatAmount(recibo.monto), RIGHT - 3, y + 14, { align: 'right' })
-  doc.setFont('helvetica', 'bold')
-  doc.text('TOTAL A PAGAR S/', pagarX + 1.6, y + 19)
-  doc.text(formatAmount(recibo.totalPagar), RIGHT - 3, y + 19, { align: 'right' })
+  const pagarX = MARGIN + 78
+  doc.rect(pagarX, y + 3, 56, 26)
+  const payRows: Array<[string, string, boolean]> = [
+    ['RECIBO N°', recibo.numero, false],
+    ['PERIODO', periodo, false],
+    ['TOTAL DEL MES S/', formatAmount(recibo.monto), false],
+    ['TOTAL A PAGAR S/', formatAmount(recibo.totalPagar), true],
+  ]
+  payRows.forEach((row, index) => {
+    const rowY = y + 8 + index * 5.4
+    if (row[2]) {
+      doc.setDrawColor(26)
+      doc.line(pagarX, rowY - 3.6, pagarX + 56, rowY - 3.6)
+    }
+    doc.setFont('helvetica', row[2] ? 'bold' : 'normal')
+    doc.setFontSize(row[2] ? 8.5 : 8)
+    doc.text(row[0], pagarX + 1.8, rowY)
+    doc.text(row[1], pagarX + 54.2, rowY, { align: 'right' })
+  })
 
   doc.save(`${recibo.numero}.pdf`)
 }

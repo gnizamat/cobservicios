@@ -24,10 +24,18 @@ export interface UsuarioFormProps {
   onCancel?: () => void
 }
 
-function mensajeConsulta(error: unknown) {
+function mensajeConsulta(error: unknown, respaldo: string) {
   if (!error) return undefined
-  const texto = error instanceof Error ? error.message : 'No se pudo consultar el DNI'
-  return texto.replace(/^[A-Z0-9]{5}:\s*/, '')
+  const crudo =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string'
+        ? error.message
+        : respaldo
+  return crudo.replace(/^[A-Z0-9]{5}:\s*/, '')
 }
 
 function avanzarConEnter(event: KeyboardEvent<HTMLFormElement>) {
@@ -262,7 +270,7 @@ export function UsuarioForm({
           <FormField
             label="DNI"
             htmlFor="dni"
-            error={form.formState.errors.dni?.message ?? mensajeConsulta(consultarDni.error)}
+            error={form.formState.errors.dni?.message ?? mensajeConsulta(consultarDni.error, 'No se pudo consultar el DNI')}
             hint={
               buscarDni
                 ? consultarDni.isPending
@@ -277,7 +285,7 @@ export function UsuarioForm({
           <FormField
             label="RUC"
             htmlFor="ruc"
-            error={form.formState.errors.ruc?.message ?? mensajeConsulta(consultarRuc.error)}
+            error={form.formState.errors.ruc?.message ?? mensajeConsulta(consultarRuc.error, 'No se pudo consultar el RUC')}
             hint={
               buscarRuc
                 ? consultarRuc.isPending
